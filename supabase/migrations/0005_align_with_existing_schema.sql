@@ -1,20 +1,19 @@
--- Run this BEFORE 0002 and 0003. Safe to run more than once.
+-- Run this BEFORE 0003. Safe to run more than once. (0002 was already applied.)
 -- Fits the app to the tables that already exist. Does not delete any data.
 
--- Helper functions used by every policy.
-create or replace function public.is_master() returns boolean
-language sql stable security definer set search_path = public as $$
-  select coalesce((select is_master from public.profiles where id = auth.uid()), false)
-$$;
-create or replace function public.is_member(ws uuid) returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.workspace_members where workspace_id = ws and user_id = auth.uid())
-$$;
-create or replace function public.has_role(ws uuid, roles text[]) returns boolean
-language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.workspace_members
-    where workspace_id = ws and user_id = auth.uid() and role = any(roles))
-$$;
+-- Helper functions is_member(uuid) and has_role(uuid, text[]) already exist in this database, so they are kept as they are.
+-- is_master() is only created when it is missing.
+do $$
+begin
+  if not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                 where n.nspname = 'public' and p.proname = 'is_master') then
+    execute $f$
+      create function public.is_master() returns boolean
+      language sql stable security definer set search_path = public as
+      'select coalesce((select is_master from public.profiles where id = auth.uid()), false)'
+    $f$;
+  end if;
+end $$;
 
 -- audit_logs: the app writes user_id, email and details.
 alter table public.audit_logs add column if not exists user_id uuid references public.profiles(id) on delete set null;
