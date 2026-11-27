@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export const getUser = cache(async () => {
   const supabase = await createClient();
@@ -18,8 +19,14 @@ export const requireUser = async () => {
 export const getProfile = cache(async () => {
   const user = await requireUser();
   const supabase = await createClient();
-  const { data } = await supabase.from("profiles").select("*").eq("id", user.id).single();
-  return data as { id: string; email: string; full_name: string | null; is_master: boolean };
+  const { data } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  if (data) return data as { id: string; email: string; full_name: string | null; is_master: boolean };
+  // Profile row is missing (for example the signup trigger did not run). Create it once on the server.
+  const email = (user.email ?? "").toLowerCase();
+  const admin = createAdminClient();
+  await admin.from("profiles").upsert({ id: user.id, email, full_name: String(user.user_metadata?.full_name ?? "") }, { onConflict: "id" });
+  const { data: again } = await admin.from("profiles").select("*").eq("id", user.id).maybeSingle();
+  return (again ?? { id: user.id, email, full_name: null, is_master: false }) as { id: string; email: string; full_name: string | null; is_master: boolean };
 });
 
 export const requireMaster = async () => {

@@ -12,7 +12,7 @@ import { CreateWorkspaceForm } from "@/components/create-workspace-form";
 export default async function WorkspacesPage() {
   const profile = await getProfile();
   const supabase = await createClient();
-  const { data: members } = await supabase
+  const { data: members, error: listError } = await supabase
     .from("workspace_members").select("role, workspaces(id,name,slug)")
     .eq("user_id", profile.id);
   const list = (members ?? []).map((m) => ({ role: m.role, ws: m.workspaces as unknown as { id: string; name: string; slug: string } })).filter((x) => x.ws);
@@ -34,7 +34,8 @@ export default async function WorkspacesPage() {
         </header>
         <div className="grid gap-6 md:grid-cols-2">
           <div className="space-y-3">
-            {list.length === 0 && <Card className="text-sm text-muted">No workspace yet. Create your first one.</Card>}
+            {listError && <Card className="text-sm text-danger">Could not load workspaces: {listError.message}</Card>}
+            {!listError && list.length === 0 && <Card className="text-sm text-muted">No workspace yet. Create your first one.</Card>}
             {list.map(({ ws, role }) => (
               <Link key={ws.id} href={`/w/${ws.slug}`} className="block">
                 <Card className="flex items-center gap-3 transition hover:-translate-y-0.5 hover:shadow-md">
