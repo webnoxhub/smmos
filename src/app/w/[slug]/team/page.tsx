@@ -2,9 +2,8 @@ import { requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { CopyButton } from "@/components/copy-button";
-import { changeRole, inviteMember, removeMember, revokeInvite } from "./actions";
+import { InviteForm } from "@/components/invite-form";
+import { changeRole, removeMember, revokeInvite } from "./actions";
 
 const ROLES = ["admin", "editor", "approver", "viewer"];
 const select = "h-9 rounded-xl border border-border bg-card px-2 text-sm";
@@ -17,8 +16,8 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
   const [{ data: members }, { data: invites }] = await Promise.all([
     supabase.from("workspace_members").select("user_id, role, profiles(email, full_name)").eq("workspace_id", workspace.id).order("created_at"),
     canManage
-      ? supabase.from("workspace_invites").select("id,email,role,token,expires_at").eq("workspace_id", workspace.id).is("accepted_at", null).order("created_at", { ascending: false })
-      : Promise.resolve({ data: [] as { id: string; email: string; role: string; token: string; expires_at: string }[] }),
+      ? supabase.from("workspace_invites").select("id,email,role,expires_at").eq("workspace_id", workspace.id).is("accepted_at", null).order("created_at", { ascending: false })
+      : Promise.resolve({ data: [] as { id: string; email: string; role: string; expires_at: string }[] }),
   ]);
 
   return (
@@ -31,14 +30,8 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
       {canManage && (
         <Card>
           <h2 className="mb-3 font-medium">Invite someone</h2>
-          <form action={inviteMember.bind(null, slug)} className="flex flex-col gap-2 sm:flex-row">
-            <Input name="email" type="email" placeholder="email@example.com" required className="sm:max-w-xs" />
-            <select name="role" defaultValue="editor" className={select}>
-              {ROLES.filter((r) => r !== "admin" || role === "owner").map((r) => <option key={r} value={r}>{r}</option>)}
-            </select>
-            <Button type="submit">Create invite</Button>
-          </form>
-          <p className="mt-2 text-xs text-muted">Copy the invite link and send it to them. It works for 7 days and only for that email.</p>
+          <InviteForm slug={slug} roles={ROLES.filter((r) => r !== "admin" || role === "owner")} />
+          <p className="mt-2 text-xs text-muted">After you create an invite, copy the link and send it. It works for 7 days, only for that email, and is shown once.</p>
         </Card>
       )}
 
@@ -83,7 +76,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
                 <div className="truncate">{i.email}</div>
                 <div className="text-xs capitalize text-muted">{i.role}</div>
               </div>
-              <CopyButton path={`/invite/${i.token}`} />
+              <span className="text-xs text-muted">expires {new Date(i.expires_at).toLocaleDateString()}</span>
               <form action={revokeInvite.bind(null, slug)}>
                 <input type="hidden" name="id" value={i.id} />
                 <Button variant="ghost" className="h-8 px-3 text-xs text-danger">Revoke</Button>

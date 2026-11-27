@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { createHash, randomBytes } from "crypto";
 import { requireWorkspace, type Role } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -14,16 +15,22 @@ async function log(workspaceId: string, userId: string, action: string, details:
   await supabase.from("audit_logs").insert({ workspace_id: workspaceId, user_id: userId, action, details });
 }
 
-export async function inviteMember(slug: string, form: FormData) {
+export type InviteState = { error?: string; path?: string };
+
+export async function inviteMember(slug: string, _: InviteState, form: FormData): Promise<InviteState> {
   const { workspace, user, role } = await guard(slug);
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const r = String(form.get("role") ?? "");
-  if (!email.includes("@") || !INVITE_ROLES.includes(r)) return;
-  if (r === "admin" && role !== "owner") return;
+  if (!email.includes("@") || !INVITE_ROLES.includes(r)) return { error: "Enter a valid email and role." };
+  if (r === "admin" && role !== "owner") return { error: "Only the owner can invite admins." };
+  const token = randomBytes(24).toString("hex");
+  const token_hash = createHash("sha256").update(token).digest("hex");
   const supabase = await createClient();
-  await supabase.from("workspace_invites").insert({ workspace_id: workspace.id, email, role: r, invited_by: user.id });
+  const { error } = await supabase.from("workspace_invites").insert({ workspace_id: workspace.id, email, role: r, token_hash, invited_by: user.id });
+  if (error) return { error: error.message };
   await log(workspace.id, user.id, "team.invited", { email, role: r });
   revalidatePath(`/w/${slug}/team`);
+  return { path: `/invite/${token}` };
 }
 
 export async function revokeInvite(slug: string, form: FormData) {

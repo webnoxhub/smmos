@@ -1,4 +1,4 @@
--- Phase 2: media, content, per platform variants, invite accept. Run in Supabase SQL Editor.
+-- Run 0005 first. Phase 2: media, content, per platform variants, invite accept. Run in Supabase SQL Editor.
 
 create table if not exists public.media_assets (
   id uuid primary key default gen_random_uuid(),
@@ -78,7 +78,7 @@ declare inv public.workspace_invites; me text; slug text;
 begin
   if auth.uid() is null then raise exception 'not authenticated'; end if;
   select email into me from public.profiles where id = auth.uid();
-  select * into inv from public.workspace_invites where token = p_token;
+  select * into inv from public.workspace_invites where token_hash = encode(sha256(convert_to(p_token, 'UTF8')), 'hex');
   if inv.id is null then raise exception 'Invite not found'; end if;
   if inv.accepted_at is not null then raise exception 'Invite already used'; end if;
   if inv.expires_at < now() then raise exception 'Invite expired'; end if;

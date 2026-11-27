@@ -9,7 +9,7 @@ export default async function AdminPage() {
   const master = await requireMaster();
   const db = createAdminClient();
   const [{ data: sec }, { data: alerts }, { data: logins }] = await Promise.all([
-    db.from("login_security").select("*").neq("state", "ok").order("updated_at", { ascending: false }),
+    db.from("login_security").select("*").neq("state", "active").order("updated_at", { ascending: false }),
     db.from("notifications").select("id,title,body,created_at,read_at").eq("user_id", master.id).order("created_at", { ascending: false }).limit(20),
     db.from("audit_logs").select("id,action,email,created_at").like("action", "auth.%").order("created_at", { ascending: false }).limit(50),
   ]);
@@ -28,7 +28,7 @@ export default async function AdminPage() {
             <div key={r.email} className="flex flex-wrap items-center gap-3 rounded-xl border border-border p-3 text-sm">
               <span className="font-medium">{r.email}</span>
               <span className={r.state === "locked" ? "rounded-full bg-danger/10 px-2 py-0.5 text-danger" : "rounded-full bg-warning/10 px-2 py-0.5 text-warning"}>{r.state}</span>
-              <span className="text-muted">retries used {r.retries_used}/5</span>
+              <span className="text-muted">retries used {r.freeze_tries}/5</span>
               <form action={unlockAccount} className="ml-auto">
                 <input type="hidden" name="email" value={r.email} />
                 <Button variant="outline">Unlock</Button>

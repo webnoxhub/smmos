@@ -8,9 +8,9 @@ export const RETRY_GAP_MS = 5 * 60 * 1000;
 type Row = {
   email: string;
   failed_count: number;
-  state: "ok" | "frozen" | "locked";
-  retries_used: number;
-  next_retry_at: string | null;
+  state: "active" | "frozen" | "locked";
+  freeze_tries: number;
+  next_try_at: string | null;
 };
 
 export async function audit(action: string, email: string, details: Record<string, unknown> = {}, userId?: string) {
@@ -38,10 +38,10 @@ export async function checkAllowed(email: string): Promise<string | null> {
   const row = await getState(email);
   if (!row) return null;
   if (row.state === "locked") return "Account locked. Only the master can unlock it.";
-  if (row.state === "frozen" && row.next_retry_at) {
-    const wait = new Date(row.next_retry_at).getTime() - Date.now();
+  if (row.state === "frozen" && row.next_try_at) {
+    const wait = new Date(row.next_try_at).getTime() - Date.now();
     if (wait > 0) {
-      return `Account frozen. Try again in ${Math.ceil(wait / 60000)} min. Retries left: ${EXTRA_RETRIES - row.retries_used}.`;
+      return `Account frozen. Try again in ${Math.ceil(wait / 60000)} min. Retries left: ${EXTRA_RETRIES - row.freeze_tries}.`;
     }
   }
   return null;
@@ -50,17 +50,17 @@ export async function checkAllowed(email: string): Promise<string | null> {
 export async function recordFailure(email: string) {
   const db = createAdminClient();
   const row = (await getState(email)) ?? {
-    email, failed_count: 0, state: "ok" as const, retries_used: 0, next_retry_at: null,
+    email, failed_count: 0, state: "active" as const, freeze_tries: 0, next_try_at: null,
   };
   const now = Date.now();
   let msg = "Wrong email or password.";
 
-  if (row.state === "ok") {
+  if (row.state === "active") {
     row.failed_count += 1;
     if (row.failed_count >= FREEZE_AFTER) {
       row.state = "frozen";
-      row.retries_used = 0;
-      row.next_retry_at = new Date(now + RETRY_GAP_MS).toISOString();
+      row.freeze_tries = 0;
+      row.next_try_at = new Date(now + RETRY_GAP_MS).toISOString();
       await notifyMaster("Account frozen", `${email} entered a wrong password ${FREEZE_AFTER} times and is frozen.`);
       await audit("auth.frozen", email);
       msg = `Too many wrong tries. Account frozen. You get ${EXTRA_RETRIES} more tries, 5 minutes apart.`;
@@ -68,17 +68,17 @@ export async function recordFailure(email: string) {
       msg = `Wrong email or password. ${FREEZE_AFTER - row.failed_count} tries left before freeze.`;
     }
   } else if (row.state === "frozen") {
-    row.retries_used += 1;
-    await notifyMaster("Wrong password on frozen account", `${email} failed retry ${row.retries_used} of ${EXTRA_RETRIES}.`);
-    if (row.retries_used >= EXTRA_RETRIES) {
+    row.freeze_tries += 1;
+    await notifyMaster("Wrong password on frozen account", `${email} failed retry ${row.freeze_tries} of ${EXTRA_RETRIES}.`);
+    if (row.freeze_tries >= EXTRA_RETRIES) {
       row.state = "locked";
-      row.next_retry_at = null;
+      row.next_try_at = null;
       await notifyMaster("Account locked", `${email} is locked. Only you can unlock it from /admin.`);
       await audit("auth.locked", email);
       msg = "Account locked. Only the master can unlock it.";
     } else {
-      row.next_retry_at = new Date(now + RETRY_GAP_MS).toISOString();
-      msg = `Wrong password. Retries left: ${EXTRA_RETRIES - row.retries_used}. Next try in 5 min.`;
+      row.next_try_at = new Date(now + RETRY_GAP_MS).toISOString();
+      msg = `Wrong password. Retries left: ${EXTRA_RETRIES - row.freeze_tries}. Next try in 5 min.`;
     }
   }
 
