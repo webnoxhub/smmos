@@ -7,15 +7,17 @@ import type { FormState } from "@/app/(auth)/actions";
 export type Field = { name: string; label: string; type?: string; autoComplete?: string };
 
 export function AuthForm({
-  action, fields, submit,
+  action, fields, submit, next,
 }: {
   action: (s: FormState, f: FormData) => Promise<FormState>;
   fields: Field[];
   submit: string;
+  next?: string;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   return (
     <form action={formAction} className="space-y-4">
+      {next && <input type="hidden" name="next" value={next} />}
       {fields.map((f) => (
         <div key={f.name}>
           <Label htmlFor={f.name}>{f.label}</Label>

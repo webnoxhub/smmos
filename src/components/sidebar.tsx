@@ -7,11 +7,11 @@ import { cn } from "@/lib/utils";
 
 const ITEMS = [
   { href: "", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/calendar", label: "Calendar", icon: CalendarDays, soon: true },
-  { href: "/content", label: "Content", icon: FileText, soon: true },
-  { href: "/media", label: "Media", icon: ImageIcon, soon: true },
+  { href: "/calendar", label: "Calendar", icon: CalendarDays },
+  { href: "/content", label: "Content", icon: FileText },
+  { href: "/media", label: "Media", icon: ImageIcon },
   { href: "/accounts", label: "Accounts", icon: Link2, soon: true },
-  { href: "/team", label: "Team", icon: Users, soon: true },
+  { href: "/team", label: "Team", icon: Users },
   { href: "/audit", label: "Audit log", icon: ScrollText, adminOnly: true },
 ];
 

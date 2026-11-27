@@ -26,7 +26,8 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
     return { error: await recordFailure(email) };
   }
   await recordSuccess(email, data.user.id);
-  redirect("/workspaces");
+  const next = String(form.get("next") ?? "");
+  redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/workspaces");
 }
 
 async function origin() {

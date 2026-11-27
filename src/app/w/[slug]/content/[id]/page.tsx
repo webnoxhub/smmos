@@ -1,0 +1,30 @@
+import { notFound } from "next/navigation";
+import { requireWorkspace } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { Composer } from "@/components/composer";
+import { utcToLocal } from "@/lib/utils";
+import { STATUS } from "@/lib/platforms";
+import { loadMedia } from "../media-list";
+
+export default async function EditContent({ params }: { params: Promise<{ slug: string; id: string }> }) {
+  const { slug, id } = await params;
+  const { workspace } = await requireWorkspace(slug, ["owner", "admin", "editor"]);
+  const supabase = await createClient();
+  const { data: c } = await supabase.from("content_items").select("*").eq("id", id).eq("workspace_id", workspace.id).maybeSingle();
+  if (!c) notFound();
+  const { data: vs } = await supabase.from("content_variants").select("platform,caption,hashtags,media_ids").eq("content_id", id);
+  const media = await loadMedia(supabase, workspace.id);
+  const locked = ["publishing", "published"].includes(c.status);
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center gap-3">
+        <h1 className="text-2xl font-semibold">Edit post</h1>
+        <span className={`rounded-full px-2.5 py-1 text-xs ${STATUS[c.status]?.cls}`}>{STATUS[c.status]?.label}</span>
+      </div>
+      {locked ? <p className="text-sm text-muted">This post is already published and cannot be edited.</p> : (
+        <Composer slug={slug} enabled={workspace.enabled_platforms} media={media}
+          initial={{ id, title: c.title, scheduled_local: utcToLocal(c.scheduled_at, workspace.timezone), needs_approval: c.needs_approval, review_note: c.review_note, variants: (vs ?? []) as never }} />
+      )}
+    </div>
+  );
+}
