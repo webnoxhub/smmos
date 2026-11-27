@@ -1,7 +1,7 @@
 import { CalendarClock, Clock, Send, Share2 } from "lucide-react";
 import { requireWorkspace } from "@/lib/auth";
 import { Card } from "@/components/ui/card";
-import { CountUp } from "@/components/ui/count-up";
+import CountUp from "@/components/react-bits/CountUp";
 
 export default async function Dashboard({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -22,7 +22,7 @@ export default async function Dashboard({ params }: { params: Promise<{ slug: st
         {stats.map((s) => (
           <Card key={s.label} className="transition hover:-translate-y-0.5 hover:shadow-md">
             <s.icon size={18} className={s.color} />
-            <div className="mt-3 text-3xl font-semibold"><CountUp value={s.value} /></div>
+            <div className="mt-3 text-3xl font-semibold"><CountUp to={s.value} /></div>
             <div className="text-sm text-muted">{s.label}</div>
           </Card>
         ))}
