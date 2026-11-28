@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
@@ -31,6 +31,8 @@ export default async function CalendarPage({ params, searchParams }: { params: P
     byDay.set(d, [...(byDay.get(d) ?? []), { id: it.id, title: it.title, status: it.status, time: l.slice(11, 16) }]);
   }
   const today = nowLocal.slice(0, 7) === ym ? Number(nowLocal.slice(8, 10)) : -1;
+  const todayStr = nowLocal.slice(0, 10);
+  const isFuture = (d: number) => `${ym}-${String(d).padStart(2, "0")}` >= todayStr;
   const cells = [...Array(lead).fill(0), ...Array.from({ length: days }, (_, i) => i + 1)];
 
   return (
@@ -49,26 +51,31 @@ export default async function CalendarPage({ params, searchParams }: { params: P
           </div>
           <div className="grid grid-cols-7">
             {cells.map((d, i) => (
-              <div key={i} className="min-h-24 border-b border-r border-border p-1.5 [&:nth-child(7n)]:border-r-0">
+              <div key={i} className={`group relative min-h-24 border-b border-r border-border p-1.5 [&:nth-child(7n)]:border-r-0 ${d > 0 && canEdit && isFuture(d) ? "hover:bg-primary/5" : ""}`}>
+                {d > 0 && canEdit && isFuture(d) && (
+                  <Link href={`/w/${slug}/content/new?date=${ym}-${String(d).padStart(2, "0")}`} aria-label={`Add a post on day ${d}`} className="absolute inset-0">
+                    <Plus size={14} className="absolute right-1.5 top-1.5 text-muted opacity-0 transition group-hover:opacity-100" />
+                  </Link>
+                )}
                 {d > 0 && (
-                  <>
+                  <div className="pointer-events-none relative">
                     <div className={`mb-1 inline-flex h-6 w-6 items-center justify-center rounded-full text-xs ${d === today ? "bg-primary text-primary-fg" : "text-muted"}`}>{d}</div>
                     <div className="space-y-1">
                       {(byDay.get(d) ?? []).map((p) => {
-                        const cls = `block truncate rounded-md px-1.5 py-0.5 text-[11px] ${STATUS[p.status]?.cls}`;
+                        const cls = `pointer-events-auto block truncate rounded-md px-1.5 py-0.5 text-[11px] ${STATUS[p.status]?.cls}`;
                         return canEdit
                           ? <Link key={p.id} href={`/w/${slug}/content/${p.id}`} className={cls}>{p.time} {p.title}</Link>
                           : <span key={p.id} className={cls}>{p.time} {p.title}</span>;
                       })}
                     </div>
-                  </>
+                  </div>
                 )}
               </div>
             ))}
           </div>
         </div>
       </Card>
-      <p className="text-xs text-muted">Times shown in {workspace.timezone} ({gmtLabel(workspace.timezone)}).</p>
+      <p className="text-xs text-muted">{canEdit ? "Click a day to add a post. " : ""}Times shown in {workspace.timezone} ({gmtLabel(workspace.timezone)}).</p>
     </div>
   );
 }

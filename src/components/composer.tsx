@@ -15,15 +15,16 @@ type Props = {
   slug: string;
   accounts?: Account[];
   timezone?: string;
+  defaultWhen?: string;
   enabled: string[];
   media: Media[];
   initial?: { id: string; title: string; scheduled_local: string; needs_approval: boolean; variants: VariantInput[]; review_note?: string | null };
 };
 
-export function Composer({ slug, enabled, media, accounts = [], timezone = "UTC", initial }: Props) {
+export function Composer({ slug, enabled, media, accounts = [], timezone = "UTC", defaultWhen = "", initial }: Props) {
   const platforms = PLATFORMS.filter((p) => enabled.includes(p.id));
   const [title, setTitle] = useState(initial?.title ?? "");
-  const [when, setWhen] = useState(initial?.scheduled_local ?? "");
+  const [when, setWhen] = useState(initial?.scheduled_local ?? defaultWhen);
   const [needs, setNeeds] = useState(initial?.needs_approval ?? false);
   const [vars, setVars] = useState<Record<string, VariantInput>>(() =>
     Object.fromEntries(platforms.map((p) => [p.id, initial?.variants.find((v) => v.platform === p.id) ?? { platform: p.id, caption: "", hashtags: "", media_ids: [], account_ids: [] }])),
