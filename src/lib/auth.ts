@@ -4,10 +4,15 @@ import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-export const getUser = cache(async () => {
+export type AppUser = { id: string; email: string | undefined; user_metadata: Record<string, unknown> };
+
+// getClaims checks the login token signature on the server without an extra network call.
+export const getUser = cache(async (): Promise<AppUser | null> => {
   const supabase = await createClient();
-  const { data } = await supabase.auth.getUser();
-  return data.user;
+  const { data } = await supabase.auth.getClaims();
+  const c = data?.claims;
+  if (!c?.sub) return null;
+  return { id: c.sub, email: c.email as string | undefined, user_metadata: (c.user_metadata as Record<string, unknown>) ?? {} };
 });
 
 export const requireUser = async () => {
@@ -41,12 +46,15 @@ export type Role = "owner" | "admin" | "editor" | "approver" | "viewer";
 export const requireWorkspace = cache(async (slug: string, roles?: Role[]) => {
   const user = await requireUser();
   const supabase = await createClient();
-  const { data: ws } = await supabase.from("workspaces").select("*").eq("slug", slug).maybeSingle();
-  if (!ws) notFound();
+  // One query: only my membership row, joined to the workspace with this slug.
   const { data: m } = await supabase
-    .from("workspace_members").select("role")
-    .eq("workspace_id", ws.id).eq("user_id", user.id).maybeSingle();
+    .from("workspace_members")
+    .select("role, workspaces!inner(id,name,slug,timezone,enabled_platforms)")
+    .eq("user_id", user.id)
+    .eq("workspaces.slug", slug)
+    .maybeSingle();
   if (!m) notFound();
   if (roles && !roles.includes(m.role as Role)) notFound();
-  return { user, workspace: ws as { id: string; name: string; slug: string; timezone: string; enabled_platforms: string[] }, role: m.role as Role };
+  const workspace = m.workspaces as unknown as { id: string; name: string; slug: string; timezone: string; enabled_platforms: string[] };
+  return { user, workspace, role: m.role as Role };
 });

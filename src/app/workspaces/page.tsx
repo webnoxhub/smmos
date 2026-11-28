@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Briefcase, LogOut } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getProfile } from "@/lib/auth";
@@ -19,7 +20,7 @@ export default async function WorkspacesPage() {
 
   return (
     <>
-      <MasterBanner />
+      <Suspense fallback={null}><MasterBanner /></Suspense>
       <main className="mx-auto w-full max-w-4xl flex-1 p-4 sm:p-8">
         <header className="mb-8 flex items-center justify-between gap-3">
           <div>

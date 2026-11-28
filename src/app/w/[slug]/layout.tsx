@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { ChevronsUpDown, LogOut } from "lucide-react";
 import { requireWorkspace } from "@/lib/auth";
 import { logout } from "@/app/(auth)/actions";
@@ -12,7 +13,7 @@ export default async function WorkspaceLayout({ children, params }: { children: 
   const { workspace, role } = await requireWorkspace(slug);
   return (
     <div className="flex min-h-screen flex-col">
-      <MasterBanner />
+      <Suspense fallback={null}><MasterBanner /></Suspense>
       <div className="flex flex-1">
         <Sidebar slug={slug} role={role}>
           <Link href="/workspaces" className="mb-4 flex items-center justify-between rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-border/40">
