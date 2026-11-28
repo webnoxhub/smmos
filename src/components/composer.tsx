@@ -14,12 +14,13 @@ type Account = { id: string; platform: string; display_name: string; status: str
 type Props = {
   slug: string;
   accounts?: Account[];
+  timezone?: string;
   enabled: string[];
   media: Media[];
   initial?: { id: string; title: string; scheduled_local: string; needs_approval: boolean; variants: VariantInput[]; review_note?: string | null };
 };
 
-export function Composer({ slug, enabled, media, accounts = [], initial }: Props) {
+export function Composer({ slug, enabled, media, accounts = [], timezone = "UTC", initial }: Props) {
   const platforms = PLATFORMS.filter((p) => enabled.includes(p.id));
   const [title, setTitle] = useState(initial?.title ?? "");
   const [when, setWhen] = useState(initial?.scheduled_local ?? "");
@@ -58,7 +59,7 @@ export function Composer({ slug, enabled, media, accounts = [], initial }: Props
           <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Website launch reel" />
         </div>
         <div>
-          <Label htmlFor="when">Publish time (optional)</Label>
+          <Label htmlFor="when">{`Publish time (${timezone})`}</Label>
           <Input id="when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
         </div>
         <label className="flex items-end gap-2 pb-2 text-sm">

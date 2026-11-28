@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { CalendarDays, FileText, ImageIcon, LayoutDashboard, Link2, Menu, ScrollText, Send, Users, X } from "lucide-react";
+import { CalendarDays, FileText, ImageIcon, LayoutDashboard, Link2, Menu, ScrollText, Send, Settings, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS: { href: string; label: string; icon: typeof Send; soon?: boolean; adminOnly?: boolean }[] = [
@@ -14,6 +14,7 @@ const ITEMS: { href: string; label: string; icon: typeof Send; soon?: boolean; a
   { href: "/publishing", label: "Publishing", icon: Send },
   { href: "/team", label: "Team", icon: Users },
   { href: "/audit", label: "Audit log", icon: ScrollText, adminOnly: true },
+  { href: "/settings", label: "Settings", icon: Settings, adminOnly: true },
 ];
 
 export function Sidebar({ slug, role, children }: { slug: string; role: string; children: React.ReactNode }) {

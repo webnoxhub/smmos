@@ -13,7 +13,7 @@ export default async function NewContent({ params }: { params: Promise<{ slug: s
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-semibold">New post</h1>
-      <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts} />
+      <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts} timezone={workspace.timezone} />
     </div>
   );
 }

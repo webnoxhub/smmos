@@ -24,7 +24,7 @@ export default async function EditContent({ params }: { params: Promise<{ slug: 
         <span className={`rounded-full px-2.5 py-1 text-xs ${STATUS[c.status]?.cls}`}>{STATUS[c.status]?.label}</span>
       </div>
       {locked ? <p className="text-sm text-muted">This post is already published and cannot be edited.</p> : (
-        <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts}
+        <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts} timezone={workspace.timezone}
           initial={{ id, title: c.title, scheduled_local: utcToLocal(c.scheduled_at, workspace.timezone), needs_approval: c.needs_approval, review_note: c.review_note, variants: (vs ?? []) as never }} />
       )}
     </div>
