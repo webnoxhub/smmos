@@ -2,6 +2,7 @@ import { Film, Trash2 } from "lucide-react";
 import { requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
+import { ActionForm } from "@/components/action-form";
 import { MediaUpload } from "@/components/media-upload";
 import { deleteMedia } from "./actions";
 
@@ -39,10 +40,10 @@ export default async function MediaPage({ params }: { params: Promise<{ slug: st
                   <div className="flex h-full items-center justify-center text-muted"><Film size={28} /></div>
                 )}
                 {canEdit && (
-                  <form action={deleteMedia.bind(null, slug)} className="absolute right-2 top-2 opacity-0 transition group-hover:opacity-100">
+                  <ActionForm action={deleteMedia.bind(null, slug)} success="Media deleted" confirm="Delete this file?" className="absolute right-2 top-2 opacity-0 transition group-hover:opacity-100">
                     <input type="hidden" name="id" value={m.id} />
                     <button className="rounded-lg bg-card p-1.5 text-danger shadow" aria-label="Delete"><Trash2 size={14} /></button>
-                  </form>
+                  </ActionForm>
                 )}
               </div>
               <div className="p-3">

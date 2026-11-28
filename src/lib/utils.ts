@@ -39,3 +39,14 @@ export function utcToLocal(iso: string | null, tz: string): string {
   const p = Object.fromEntries(fmt.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
 }
+
+/** "GMT+05:00" for a timezone right now. */
+export function gmtLabel(tz: string, at: Date = new Date()): string {
+  try {
+    const part = new Intl.DateTimeFormat("en-US", { timeZone: tz, timeZoneName: "longOffset" })
+      .formatToParts(at).find((x) => x.type === "timeZoneName")?.value ?? "GMT";
+    return part === "GMT" ? "GMT+00:00" : part;
+  } catch {
+    return "GMT";
+  }
+}

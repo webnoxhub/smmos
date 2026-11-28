@@ -1,6 +1,7 @@
 import { requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
+import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
 import { InviteForm } from "@/components/invite-form";
 import { changeRole, removeMember, revokeInvite } from "./actions";
@@ -47,17 +48,17 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
               </div>
               {editable ? (
                 <>
-                  <form action={changeRole.bind(null, slug)} className="flex items-center gap-2">
+                  <ActionForm action={changeRole.bind(null, slug)} success="Role updated" className="flex items-center gap-2">
                     <input type="hidden" name="user_id" value={m.user_id} />
                     <select name="role" defaultValue={m.role} className={select}>
                       {ROLES.filter((r) => r !== "admin" || role === "owner").map((r) => <option key={r} value={r}>{r}</option>)}
                     </select>
                     <Button variant="outline" className="h-9">Save</Button>
-                  </form>
-                  <form action={removeMember.bind(null, slug)}>
+                  </ActionForm>
+                  <ActionForm action={removeMember.bind(null, slug)} success="Member removed" confirm="Remove this member?">
                     <input type="hidden" name="user_id" value={m.user_id} />
                     <Button variant="ghost" className="h-9 text-danger">Remove</Button>
-                  </form>
+                  </ActionForm>
                 </>
               ) : (
                 <span className="rounded-full bg-border/60 px-2.5 py-1 text-xs capitalize">{m.role}</span>
@@ -77,10 +78,10 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
                 <div className="text-xs capitalize text-muted">{i.role}</div>
               </div>
               <span className="text-xs text-muted">expires {new Date(i.expires_at).toLocaleDateString()}</span>
-              <form action={revokeInvite.bind(null, slug)}>
+              <ActionForm action={revokeInvite.bind(null, slug)} success="Invite revoked" confirm="Revoke this invite?">
                 <input type="hidden" name="id" value={i.id} />
                 <Button variant="ghost" className="h-8 px-3 text-xs text-danger">Revoke</Button>
-              </form>
+              </ActionForm>
             </div>
           ))}
         </Card>

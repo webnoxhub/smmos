@@ -4,7 +4,7 @@ import { requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
 import { STATUS } from "@/lib/platforms";
-import { utcToLocal } from "@/lib/utils";
+import { gmtLabel, utcToLocal } from "@/lib/utils";
 
 export default async function CalendarPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ m?: string }> }) {
   const { slug } = await params;
@@ -68,7 +68,7 @@ export default async function CalendarPage({ params, searchParams }: { params: P
           </div>
         </div>
       </Card>
-      <p className="text-xs text-muted">Times shown in {workspace.timezone}.</p>
+      <p className="text-xs text-muted">Times shown in {workspace.timezone} ({gmtLabel(workspace.timezone)}).</p>
     </div>
   );
 }

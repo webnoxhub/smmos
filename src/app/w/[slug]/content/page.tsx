@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
+import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { STATUS, platformName } from "@/lib/platforms";
@@ -53,19 +54,19 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
                 <span className={`rounded-full px-2.5 py-1 text-xs ${STATUS[c.status]?.cls}`}>{STATUS[c.status]?.label}</span>
                 {canReview && c.status === "pending_review" && (
                   <div className="flex flex-wrap items-center gap-2">
-                    <form action={approveContent.bind(null, slug)}><input type="hidden" name="id" value={c.id} /><Button className="h-8 px-3 text-xs">Approve</Button></form>
-                    <form action={requestChanges.bind(null, slug)} className="flex gap-1">
+                    <ActionForm action={approveContent.bind(null, slug)} success="Post approved"><input type="hidden" name="id" value={c.id} /><Button className="h-8 px-3 text-xs">Approve</Button></ActionForm>
+                    <ActionForm action={requestChanges.bind(null, slug)} success="Sent back for changes" className="flex gap-1">
                       <input type="hidden" name="id" value={c.id} />
                       <Input name="note" placeholder="What to change" className="h-8 w-36 text-xs" />
                       <Button variant="outline" className="h-8 px-3 text-xs">Send back</Button>
-                    </form>
+                    </ActionForm>
                   </div>
                 )}
                 {canEdit && ["ready", "scheduled"].includes(c.status) && (
-                  <form action={publishNow.bind(null, slug)}><input type="hidden" name="id" value={c.id} /><Button variant="outline" className="h-8 px-3 text-xs">Publish now</Button></form>
+                  <ActionForm action={publishNow.bind(null, slug)} success="Publishing started" confirm="Publish this post now?"><input type="hidden" name="id" value={c.id} /><Button variant="outline" className="h-8 px-3 text-xs">Publish now</Button></ActionForm>
                 )}
                 {canEdit && !["publishing", "published"].includes(c.status) && (
-                  <form action={deleteContent.bind(null, slug)}><input type="hidden" name="id" value={c.id} /><Button variant="ghost" className="h-8 px-3 text-xs text-danger">Delete</Button></form>
+                  <ActionForm action={deleteContent.bind(null, slug)} success="Post deleted" confirm="Delete this post?"><input type="hidden" name="id" value={c.id} /><Button variant="ghost" className="h-8 px-3 text-xs text-danger">Delete</Button></ActionForm>
                 )}
               </div>
             );

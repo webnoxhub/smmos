@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireMaster } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card } from "@/components/ui/card";
+import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
 import { unlockAccount, markAlertsRead } from "./actions";
 
@@ -29,10 +30,10 @@ export default async function AdminPage() {
               <span className="font-medium">{r.email}</span>
               <span className={r.state === "locked" ? "rounded-full bg-danger/10 px-2 py-0.5 text-danger" : "rounded-full bg-warning/10 px-2 py-0.5 text-warning"}>{r.state}</span>
               <span className="text-muted">retries used {r.freeze_tries}/5</span>
-              <form action={unlockAccount} className="ml-auto">
+              <ActionForm action={unlockAccount} success="Account unlocked" confirm="Unlock this account?" className="ml-auto">
                 <input type="hidden" name="email" value={r.email} />
                 <Button variant="outline">Unlock</Button>
-              </form>
+              </ActionForm>
             </div>
           ))}
         </div>
@@ -41,7 +42,7 @@ export default async function AdminPage() {
       <Card>
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-semibold">Alerts</h2>
-          <form action={markAlertsRead}><Button variant="ghost">Mark all read</Button></form>
+          <ActionForm action={markAlertsRead} success="Alerts marked as read"><Button variant="ghost">Mark all read</Button></ActionForm>
         </div>
         {!alerts?.length && <p className="text-sm text-muted">No alerts.</p>}
         <ul className="space-y-2 text-sm">

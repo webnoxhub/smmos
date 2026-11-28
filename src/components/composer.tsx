@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Check } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, gmtLabel } from "@/lib/utils";
 import { PLATFORMS } from "@/lib/platforms";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -59,7 +59,7 @@ export function Composer({ slug, enabled, media, accounts = [], timezone = "UTC"
           <Input id="title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Website launch reel" />
         </div>
         <div>
-          <Label htmlFor="when">{`Publish time (${timezone})`}</Label>
+          <Label htmlFor="when">{`Publish time (${timezone}, ${gmtLabel(timezone)})`}</Label>
           <Input id="when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
         </div>
         <label className="flex items-end gap-2 pb-2 text-sm">

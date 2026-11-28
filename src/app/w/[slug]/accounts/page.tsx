@@ -1,6 +1,7 @@
 import { requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
+import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ACCOUNT_STATUS, PLATFORMS, platformName } from "@/lib/platforms";
@@ -25,13 +26,13 @@ export default async function AccountsPage({ params }: { params: Promise<{ slug:
         <Card>
           <h2 className="mb-3 font-medium">Add an account</h2>
           {!enabled.length ? <p className="text-sm text-muted">No platform is enabled for this workspace.</p> : (
-            <form action={addAccount.bind(null, slug)} className="flex flex-col gap-2 sm:flex-row">
+            <ActionForm action={addAccount.bind(null, slug)} success="Account added" className="flex flex-col gap-2 sm:flex-row">
               <select name="platform" className="h-10 rounded-xl border border-border bg-card px-2 text-sm">
                 {enabled.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
               <Input name="name" placeholder="Page or profile name" required className="sm:max-w-xs" />
               <Button type="submit">Add</Button>
-            </form>
+            </ActionForm>
           )}
           <p className="mt-2 text-xs text-muted">
             Accounts added here are marked Not approved. Posts for them are not sent by the app. They show as Manual Publishing Required, and you post them yourself.
@@ -50,10 +51,10 @@ export default async function AccountsPage({ params }: { params: Promise<{ slug:
               </div>
               <span className={`rounded-full px-2.5 py-1 text-xs ${ACCOUNT_STATUS[a.status]?.cls}`}>{ACCOUNT_STATUS[a.status]?.label}</span>
               {canManage && (
-                <form action={removeAccount.bind(null, slug)}>
+                <ActionForm action={removeAccount.bind(null, slug)} success="Account removed" confirm="Remove this account?">
                   <input type="hidden" name="id" value={a.id} />
                   <Button variant="ghost" className="h-8 px-3 text-xs text-danger">Remove</Button>
-                </form>
+                </ActionForm>
               )}
             </div>
           ))}

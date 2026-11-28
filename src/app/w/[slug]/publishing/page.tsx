@@ -1,6 +1,7 @@
 import { requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
+import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
 import { CopyText } from "@/components/copy-text";
 import { JOB_STATUS, platformName } from "@/lib/platforms";
@@ -47,14 +48,14 @@ export default async function PublishingPage({ params }: { params: Promise<{ slu
                 {canEdit && j.status === "manual_required" && (
                   <div className="flex flex-wrap items-center gap-2">
                     <CopyText text={text.get(`${j.content_id}:${j.platform}`) ?? ""} />
-                    <form action={markPublishedManually.bind(null, slug)}>
+                    <ActionForm action={markPublishedManually.bind(null, slug)} success="Marked as published">
                       <input type="hidden" name="id" value={j.id} />
                       <Button variant="outline" className="h-8 px-3 text-xs">I posted it</Button>
-                    </form>
+                    </ActionForm>
                   </div>
                 )}
                 {canEdit && j.status === "failed" && (
-                  <form action={retryJob.bind(null, slug)}><input type="hidden" name="id" value={j.id} /><Button variant="outline" className="h-8 px-3 text-xs">Retry</Button></form>
+                  <ActionForm action={retryJob.bind(null, slug)} success="Retrying"><input type="hidden" name="id" value={j.id} /><Button variant="outline" className="h-8 px-3 text-xs">Retry</Button></ActionForm>
                 )}
               </div>
             );
