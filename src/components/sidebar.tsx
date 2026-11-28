@@ -2,15 +2,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { CalendarDays, FileText, ImageIcon, LayoutDashboard, Link2, Menu, ScrollText, Users, X } from "lucide-react";
+import { CalendarDays, FileText, ImageIcon, LayoutDashboard, Link2, Menu, ScrollText, Send, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const ITEMS = [
+const ITEMS: { href: string; label: string; icon: typeof Send; soon?: boolean; adminOnly?: boolean }[] = [
   { href: "", label: "Dashboard", icon: LayoutDashboard },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/content", label: "Content", icon: FileText },
   { href: "/media", label: "Media", icon: ImageIcon },
-  { href: "/accounts", label: "Accounts", icon: Link2, soon: true },
+  { href: "/accounts", label: "Accounts", icon: Link2 },
+  { href: "/publishing", label: "Publishing", icon: Send },
   { href: "/team", label: "Team", icon: Users },
   { href: "/audit", label: "Audit log", icon: ScrollText, adminOnly: true },
 ];

@@ -5,8 +5,10 @@ import { requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { PLATFORMS } from "@/lib/platforms";
 import { localToUtc } from "@/lib/utils";
+import { createJobs, clearUnsentJobs } from "@/lib/publishing/jobs";
+import { processDue } from "@/lib/publishing/worker";
 
-export type VariantInput = { platform: string; caption: string; hashtags: string; media_ids: string[] };
+export type VariantInput = { platform: string; caption: string; hashtags: string; media_ids: string[]; account_ids?: string[] };
 export type SavePayload = {
   id?: string;
   title: string;
@@ -37,6 +39,13 @@ export async function saveContent(slug: string, p: SavePayload): Promise<{ error
     if ((data?.length ?? 0) !== mediaIds.length) return { error: "Some media was not found." };
   }
 
+  const accountIds = [...new Set(variants.flatMap((v) => v.account_ids ?? []))];
+  if (accountIds.length) {
+    const { data: accs } = await supabase.from("social_accounts").select("id,platform").eq("workspace_id", workspace.id).in("id", accountIds);
+    const ok = new Map((accs ?? []).map((a) => [a.id as string, a.platform as string]));
+    for (const v of variants) for (const a of v.account_ids ?? []) if (ok.get(a) !== v.platform) return { error: "An account does not match its platform." };
+  }
+
   const scheduled_at = localToUtc(p.scheduled_local, workspace.timezone);
   if (p.intent === "submit" && scheduled_at && new Date(scheduled_at) < new Date() && !p.needs_approval) {
     return { error: "Pick a time in the future." };
@@ -63,10 +72,12 @@ export async function saveContent(slug: string, p: SavePayload): Promise<{ error
   }
   if (variants.length) {
     const { error } = await supabase.from("content_variants").insert(
-      variants.map((v) => ({ content_id: id, workspace_id: workspace.id, platform: v.platform, caption: v.caption, hashtags: v.hashtags, media_ids: v.media_ids })),
+      variants.map((v) => ({ content_id: id, workspace_id: workspace.id, platform: v.platform, caption: v.caption, hashtags: v.hashtags, media_ids: v.media_ids, account_ids: v.account_ids ?? [] })),
     );
     if (error) return { error: error.message };
   }
+  await clearUnsentJobs(id!);
+  if (status === "scheduled" && scheduled_at) await createJobs(workspace.id, id!, scheduled_at);
   await supabase.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: p.id ? "content.updated" : "content.created", details: { title, status } });
   revalidatePath(`/w/${slug}`, "layout");
   redirect(`/w/${slug}/content`);
@@ -80,6 +91,7 @@ export async function approveContent(slug: string, form: FormData) {
   if (!c || c.status !== "pending_review") return;
   const status = c.scheduled_at && new Date(c.scheduled_at) > new Date() ? "scheduled" : "ready";
   await supabase.from("content_items").update({ status, review_note: null, updated_at: new Date().toISOString() }).eq("id", id);
+  if (status === "scheduled" && c.scheduled_at) await createJobs(workspace.id, id, c.scheduled_at);
   await supabase.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "content.approved", details: { title: c.title } });
   revalidatePath(`/w/${slug}/content`);
 }
@@ -103,4 +115,18 @@ export async function deleteContent(slug: string, form: FormData) {
   await supabase.from("content_items").delete().eq("id", id).eq("workspace_id", workspace.id).not("status", "in", "(publishing,published)");
   await supabase.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "content.deleted", details: { id } });
   revalidatePath(`/w/${slug}/content`);
+}
+
+export async function publishNow(slug: string, form: FormData) {
+  const { workspace, user } = await requireWorkspace(slug, ["owner", "admin", "editor"]);
+  const id = String(form.get("id") ?? "");
+  const supabase = await createClient();
+  const { data: c } = await supabase.from("content_items").select("title,status").eq("id", id).eq("workspace_id", workspace.id).maybeSingle();
+  if (!c || !["ready", "scheduled"].includes(c.status)) return;
+  await clearUnsentJobs(id);
+  await createJobs(workspace.id, id, new Date().toISOString());
+  await supabase.from("content_items").update({ status: "scheduled", updated_at: new Date().toISOString() }).eq("id", id);
+  await supabase.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "content.publish_now", details: { title: c.title } });
+  await processDue({ contentId: id });
+  revalidatePath(`/w/${slug}`, "layout");
 }

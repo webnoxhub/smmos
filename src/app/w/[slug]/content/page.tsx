@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { STATUS, platformName } from "@/lib/platforms";
-import { approveContent, deleteContent, requestChanges } from "./actions";
+import { approveContent, deleteContent, publishNow, requestChanges } from "./actions";
 
 const FILTERS = ["all", "draft", "pending_review", "ready", "scheduled", "published"];
 
@@ -60,6 +60,9 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
                       <Button variant="outline" className="h-8 px-3 text-xs">Send back</Button>
                     </form>
                   </div>
+                )}
+                {canEdit && ["ready", "scheduled"].includes(c.status) && (
+                  <form action={publishNow.bind(null, slug)}><input type="hidden" name="id" value={c.id} /><Button variant="outline" className="h-8 px-3 text-xs">Publish now</Button></form>
                 )}
                 {canEdit && !["publishing", "published"].includes(c.status) && (
                   <form action={deleteContent.bind(null, slug)}><input type="hidden" name="id" value={c.id} /><Button variant="ghost" className="h-8 px-3 text-xs text-danger">Delete</Button></form>

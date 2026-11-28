@@ -10,20 +10,22 @@ import { Input, Label } from "@/components/ui/input";
 import { saveContent, type VariantInput } from "@/app/w/[slug]/content/actions";
 
 type Media = { id: string; name: string; mime: string; url: string | null };
+type Account = { id: string; platform: string; display_name: string; status: string };
 type Props = {
   slug: string;
+  accounts?: Account[];
   enabled: string[];
   media: Media[];
   initial?: { id: string; title: string; scheduled_local: string; needs_approval: boolean; variants: VariantInput[]; review_note?: string | null };
 };
 
-export function Composer({ slug, enabled, media, initial }: Props) {
+export function Composer({ slug, enabled, media, accounts = [], initial }: Props) {
   const platforms = PLATFORMS.filter((p) => enabled.includes(p.id));
   const [title, setTitle] = useState(initial?.title ?? "");
   const [when, setWhen] = useState(initial?.scheduled_local ?? "");
   const [needs, setNeeds] = useState(initial?.needs_approval ?? false);
   const [vars, setVars] = useState<Record<string, VariantInput>>(() =>
-    Object.fromEntries(platforms.map((p) => [p.id, initial?.variants.find((v) => v.platform === p.id) ?? { platform: p.id, caption: "", hashtags: "", media_ids: [] }])),
+    Object.fromEntries(platforms.map((p) => [p.id, initial?.variants.find((v) => v.platform === p.id) ?? { platform: p.id, caption: "", hashtags: "", media_ids: [], account_ids: [] }])),
   );
   const [active, setActive] = useState(platforms[0]?.id ?? "");
   const [error, setError] = useState("");
@@ -41,7 +43,7 @@ export function Composer({ slug, enabled, media, initial }: Props) {
   function submit(intent: "draft" | "submit") {
     setError("");
     start(async () => {
-      const list = Object.values(vars).filter((x) => x.caption.trim() || x.hashtags.trim() || x.media_ids.length);
+      const list = Object.values(vars).filter((x) => x.caption.trim() || x.hashtags.trim() || x.media_ids.length || x.account_ids?.length);
       const res = await saveContent(slug, { id: initial?.id, title, scheduled_local: when, needs_approval: needs, variants: list, intent });
       if (res?.error) setError(res.error);
     });
@@ -106,6 +108,25 @@ export function Composer({ slug, enabled, media, initial }: Props) {
                       : <span className="flex h-full items-center justify-center p-1 text-muted">{m.name}</span>}
                     {on && <span className="absolute right-1 top-1 rounded-full bg-primary p-0.5 text-primary-fg"><Check size={10} /></span>}
                   </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+        <div>
+          <Label>Post to</Label>
+          {!accounts.some((a) => a.platform === active) ? (
+            <p className="text-sm text-muted">No account added for this platform. It will be marked Manual Publishing Required. Add accounts on the Accounts page.</p>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {accounts.filter((a) => a.platform === active).map((a) => {
+                const on = (v.account_ids ?? []).includes(a.id);
+                return (
+                  <label key={a.id} className={cn("flex cursor-pointer items-center gap-2 rounded-xl border px-3 py-1.5 text-sm", on ? "border-primary bg-primary/5" : "border-border")}>
+                    <input type="checkbox" checked={on} className="accent-[var(--primary)]"
+                      onChange={() => set({ account_ids: on ? (v.account_ids ?? []).filter((i) => i !== a.id) : [...(v.account_ids ?? []), a.id] })} />
+                    {a.display_name}
+                  </label>
                 );
               })}
             </div>

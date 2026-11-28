@@ -21,3 +21,19 @@ export const STATUS: Record<string, { label: string; cls: string }> = {
   failed: { label: "Failed", cls: "bg-danger/15 text-danger" },
   manual_required: { label: "Manual publishing required", cls: "bg-warning/15 text-warning" },
 };
+
+export const ACCOUNT_STATUS: Record<string, { label: string; cls: string }> = {
+  connected: { label: "Connected", cls: "bg-success/15 text-success" },
+  limited: { label: "Limited", cls: "bg-warning/15 text-warning" },
+  reconnect_required: { label: "Reconnect required", cls: "bg-danger/15 text-danger" },
+  not_approved: { label: "Not approved", cls: "bg-border/70 text-muted" },
+};
+
+export const JOB_STATUS: Record<string, { label: string; cls: string }> = {
+  queued: { label: "Queued", cls: "bg-info/15 text-info" },
+  publishing: { label: "Publishing", cls: "bg-info/15 text-info" },
+  retry: { label: "Retrying", cls: "bg-warning/15 text-warning" },
+  published: { label: "Published", cls: "bg-success/15 text-success" },
+  failed: { label: "Failed", cls: "bg-danger/15 text-danger" },
+  manual_required: { label: "Manual publishing required", cls: "bg-warning/15 text-warning" },
+};
