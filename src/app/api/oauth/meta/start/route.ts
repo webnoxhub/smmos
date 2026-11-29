@@ -16,7 +16,10 @@ export async function GET(request: NextRequest) {
   url.searchParams.set("state", nonce);
   url.searchParams.set("response_type", "code");
   // Facebook Login for Business apps use a configuration id. Other apps use scopes.
-  if (process.env.META_CONFIG_ID) url.searchParams.set("config_id", process.env.META_CONFIG_ID);
+  if (process.env.META_CONFIG_ID) {
+    url.searchParams.set("config_id", process.env.META_CONFIG_ID);
+    url.searchParams.set("override_default_response_type", "true"); // asks for a code, which the server swaps for a token
+  }
   else url.searchParams.set("scope", META_SCOPES.join(","));
 
   const res = NextResponse.redirect(url);
