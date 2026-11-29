@@ -6,7 +6,15 @@ export function GET() {
   const pub = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "";
   const secret = process.env.SUPABASE_SECRET_KEY ?? process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
   const gem = process.env.GEMINI_API_KEY ?? "";
+  const enc = process.env.TOKEN_ENCRYPTION_KEY ?? "";
+  const metaSecret = process.env.META_APP_SECRET ?? "";
   return NextResponse.json({
+    meta_app_id_set: !!process.env.META_APP_ID,
+    meta_app_secret_set: !!metaSecret,
+    meta_secret_has_spaces_or_quotes: /[\s"']/.test(metaSecret),
+    meta_config_id_set: !!process.env.META_CONFIG_ID,
+    token_key_set: !!enc,
+    token_key_is_valid: Buffer.from(enc, "base64").length >= 32,
     ai_key_set: !!gem,
     ai_key_has_spaces_or_quotes: /[\s"']/.test(gem),
     cron_secret_set: !!process.env.CRON_SECRET,
