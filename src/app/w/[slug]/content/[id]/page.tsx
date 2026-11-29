@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireWorkspace } from "@/lib/auth";
+import { metaConfigured } from "@/lib/meta";
 import { createClient } from "@/lib/supabase/server";
 import { Composer } from "@/components/composer";
 import { utcToLocal } from "@/lib/utils";
@@ -8,7 +9,7 @@ import { loadMedia } from "../media-list";
 
 export default async function EditContent({ params }: { params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;
-  const { workspace } = await requireWorkspace(slug, ["owner", "admin", "editor"]);
+  const { workspace, role } = await requireWorkspace(slug, ["owner", "admin", "editor"]);
   const supabase = await createClient();
   const { data: c } = await supabase.from("content_items").select("*").eq("id", id).eq("workspace_id", workspace.id).maybeSingle();
   if (!c) notFound();
@@ -25,7 +26,7 @@ export default async function EditContent({ params }: { params: Promise<{ slug: 
         <span className={`rounded-full px-2.5 py-1 text-xs ${STATUS[c.status]?.cls}`}>{STATUS[c.status]?.label}</span>
       </div>
       {locked ? <p className="text-sm text-muted">This post is already published and cannot be edited.</p> : (
-        <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts} campaigns={campaignRows ?? []} timezone={workspace.timezone}
+        <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts} metaReady={metaConfigured()} canConnect={role === "owner" || role === "admin"} campaigns={campaignRows ?? []} timezone={workspace.timezone}
           initial={{ id, campaign_id: c.campaign_id, title: c.title, scheduled_local: utcToLocal(c.scheduled_at, workspace.timezone), needs_approval: c.needs_approval, review_note: c.review_note, variants: (vs ?? []) as never }} />
       )}
     </div>

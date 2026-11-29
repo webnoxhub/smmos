@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Check } from "lucide-react";
+import { Check, PlugZap } from "lucide-react";
 import { cn, gmtLabel } from "@/lib/utils";
 import { PLATFORMS } from "@/lib/platforms";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,8 @@ type Props = {
   slug: string;
   accounts?: Account[];
   campaigns?: { id: string; name: string }[];
+  metaReady?: boolean;
+  canConnect?: boolean;
   timezone?: string;
   defaultWhen?: string;
   enabled: string[];
@@ -22,7 +24,7 @@ type Props = {
   initial?: { id: string; campaign_id?: string | null; title: string; scheduled_local: string; needs_approval: boolean; variants: VariantInput[]; review_note?: string | null };
 };
 
-export function Composer({ slug, enabled, media, accounts = [], campaigns = [], timezone = "UTC", defaultWhen = "", initial }: Props) {
+export function Composer({ slug, enabled, media, accounts = [], campaigns = [], metaReady = false, canConnect = false, timezone = "UTC", defaultWhen = "", initial }: Props) {
   const platforms = PLATFORMS.filter((p) => enabled.includes(p.id));
   const [title, setTitle] = useState(initial?.title ?? "");
   const [when, setWhen] = useState(initial?.scheduled_local ?? defaultWhen);
@@ -30,6 +32,11 @@ export function Composer({ slug, enabled, media, accounts = [], campaigns = [], 
   const [needs, setNeeds] = useState(initial?.needs_approval ?? false);
   const [vars, setVars] = useState<Record<string, VariantInput>>(() =>
     Object.fromEntries(platforms.map((p) => [p.id, initial?.variants.find((v) => v.platform === p.id) ?? { platform: p.id, caption: "", hashtags: "", media_ids: [], account_ids: [] }])),
+  );
+  const connected = new Set(accounts.filter((a) => a.status === "connected").map((a) => a.platform));
+  // A platform with no connected account is blocked, unless the person chooses to write the post and publish it by hand.
+  const [byHand, setByHand] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries((initial?.variants ?? []).filter((x) => x.caption || x.media_ids?.length || x.account_ids?.length).map((x) => [x.platform, true])),
   );
   const [active, setActive] = useState(platforms[0]?.id ?? "");
   const [error, setError] = useState("");
@@ -40,6 +47,9 @@ export function Composer({ slug, enabled, media, accounts = [], campaigns = [], 
     return <Card className="text-sm text-muted">No platform is enabled for this workspace yet.</Card>;
   }
   const v = vars[active];
+  const activeName = platforms.find((p) => p.id === active)?.name ?? active;
+  const blocked = !connected.has(active) && !byHand[active];
+  const canAutoConnect = metaReady && (active === "facebook" || active === "instagram");
   const max = PLATFORMS.find((p) => p.id === active)!.max;
   const set = (patch: Partial<VariantInput>) => setVars({ ...vars, [active]: { ...v, ...patch } });
   const copyToAll = () => setVars(Object.fromEntries(platforms.map((p) => [p.id, { ...v, platform: p.id }])));
@@ -89,10 +99,30 @@ export function Composer({ slug, enabled, media, accounts = [], campaigns = [], 
               <button key={p.id} type="button" onClick={() => setActive(p.id)}
                 className={cn("flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-sm transition", active === p.id ? "bg-primary text-primary-fg" : "bg-border/50 hover:bg-border")}>
                 {p.name}{filled ? <Check size={13} /> : null}
+                {!connected.has(p.id) && !byHand[p.id] ? <span title="Not connected" className="h-2 w-2 rounded-full bg-warning" /> : null}
               </button>
             );
           })}
         </div>
+        {blocked ? (
+          <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border bg-border/20 px-4 py-12 text-center">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-warning/15 text-warning"><PlugZap size={22} /></span>
+            <div>
+              <div className="font-medium">{activeName} is not connected</div>
+              <p className="mx-auto mt-1 max-w-md text-sm text-muted">Connect an account first, so this post can be published here automatically.</p>
+            </div>
+            {!canConnect ? (
+              <p className="text-sm text-muted">Ask an owner or admin of this workspace to connect it.</p>
+            ) : canAutoConnect ? (
+              <a href={`/api/oauth/meta/start?slug=${slug}`}><Button type="button">Connect now</Button></a>
+            ) : (
+              <Button type="button" disabled>Connect now</Button>
+            )}
+            {canConnect && !canAutoConnect && <p className="text-xs text-muted">Automatic connection for {activeName} is not available yet.</p>}
+            <a href={`/w/${slug}/connect/${active}`} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">How to connect {activeName}</a>
+            <button type="button" onClick={() => setByHand({ ...byHand, [active]: true })} className="text-xs text-muted underline-offset-2 hover:underline">Or write the post anyway and publish it by hand</button>
+          </div>
+        ) : (<>
         <div>
           <div className="mb-1.5 flex items-center justify-between">
             <Label htmlFor="caption">Caption</Label>
@@ -148,6 +178,7 @@ export function Composer({ slug, enabled, media, accounts = [], campaigns = [], 
         {platforms.length > 1 && (
           <button type="button" onClick={copyToAll} className="text-xs text-primary hover:underline">Copy this platform to all others</button>
         )}
+        </>)}
       </Card>
 
       {error && <p className="text-sm text-danger">{error}</p>}
