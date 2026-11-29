@@ -44,7 +44,9 @@ export async function generateCaptions(slug: string, form: FormData): Promise<{ 
       keywords: arr(STR) } },
   );
   if (error || !data) return { error };
-  data.options = data.options.map((o) => ({ ...o, caption: o.caption.slice(0, p.max) }));
+  if (!Array.isArray(data.options) || !data.options.length) return { error: "The AI answer was not usable. Try again." };
+  data.keywords = Array.isArray(data.keywords) ? data.keywords : [];
+  data.options = data.options.map((o) => ({ hashtags: Array.isArray(o.hashtags) ? o.hashtags : [], caption: String(o.caption ?? "").slice(0, p.max) }));
   return { result: data };
 }
 
@@ -67,7 +69,9 @@ export async function suggestBestTime(slug: string, form: FormData): Promise<{ e
       note: STR } },
     1500,
   );
-  return error || !data ? { error } : { result: data };
+  if (error || !data) return { error };
+  if (!Array.isArray(data.slots)) return { error: "The AI answer was not usable. Try again." };
+  return { result: data };
 }
 
 export type AuditIssue = { severity: "high" | "medium" | "low"; platform: string; message: string; fix: string };
@@ -107,5 +111,6 @@ export async function auditPost(slug: string, form: FormData): Promise<{ error?:
     2500,
   );
   if (error || !ai) return issues.length ? { result: { issues, summary: "Technical checks only. The AI review was not available." } } : { error };
-  return { result: { issues: [...issues, ...ai.issues], summary: ai.summary } };
+  const extra = (Array.isArray(ai.issues) ? ai.issues : []).filter((i) => i && ["high", "medium", "low"].includes(i.severity));
+  return { result: { issues: [...issues, ...extra], summary: String(ai.summary ?? "") } };
 }
