@@ -6,9 +6,21 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ACCOUNT_STATUS, PLATFORMS, platformName } from "@/lib/platforms";
 import { addAccount, removeAccount } from "./actions";
+import { metaConfigured } from "@/lib/meta";
 
-export default async function AccountsPage({ params }: { params: Promise<{ slug: string }> }) {
+const META_ERRORS: Record<string, string> = {
+  not_configured: "Meta is not set up on the server yet.",
+  state: "The login session expired. Try connecting again.",
+  denied: "You cancelled the Meta login.",
+  token: "Meta did not accept the login. Check META_APP_ID, META_APP_SECRET and the redirect link in your Meta app.",
+  pages: "Could not read your Pages. Allow the Pages permission and try again.",
+  no_pages: "No Facebook Pages were shared. Choose at least one Page in the Meta login window.",
+  platform_off: "Facebook and Instagram are both turned off for this workspace. Turn one on in Settings.",
+};
+
+export default async function AccountsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ meta?: string; count?: string; meta_error?: string }> }) {
   const { slug } = await params;
+  const sp = await searchParams;
   const { workspace, role } = await requireWorkspace(slug);
   const canManage = role === "owner" || role === "admin";
   const supabase = await createClient();
@@ -22,6 +34,19 @@ export default async function AccountsPage({ params }: { params: Promise<{ slug:
         <p className="text-sm text-muted">Pages and profiles for each platform. You can add several of the same platform.</p>
       </div>
 
+      {sp.meta === "ok" && <Card className="border-success/40 text-sm text-success">Connected {sp.count} account(s) from Meta.</Card>}
+      {sp.meta_error && <Card className="border-danger/40 text-sm text-danger">{META_ERRORS[sp.meta_error] ?? "Could not connect Meta."}</Card>}
+      {canManage && (workspace.enabled_platforms.includes("facebook") || workspace.enabled_platforms.includes("instagram")) && (
+        <Card className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-medium">Facebook and Instagram</h2>
+            <p className="text-sm text-muted">Connect with Meta to publish automatically. Instagram must be a Business or Creator account linked to a Facebook Page.</p>
+          </div>
+          {metaConfigured()
+            ? <a href={`/api/oauth/meta/start?slug=${slug}`}><Button type="button">Connect with Meta</Button></a>
+            : <span className="text-xs text-muted">Meta is not set up on the server yet.</span>}
+        </Card>
+      )}
       {!!accounts?.length && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {Object.entries(ACCOUNT_STATUS).map(([k, v]) => {

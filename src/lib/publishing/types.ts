@@ -2,8 +2,8 @@ export type PublishInput = {
   platform: string;
   caption: string;
   hashtags: string;
-  mediaPaths: string[];
-  account: { id: string; external_id: string | null; display_name: string } | null;
+  media: { url: string; mime: string }[];
+  account: { id: string; external_id: string | null; display_name: string; connected_via: string } | null;
 };
 
 /**

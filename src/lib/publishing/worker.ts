@@ -38,7 +38,7 @@ async function runJob(job: Job) {
 
   const { data: variant } = await db.from("content_variants").select("caption, hashtags, media_ids").eq("content_id", job.content_id).eq("platform", job.platform).maybeSingle();
   const { data: account } = job.account_id
-    ? await db.from("social_accounts").select("id, external_id, display_name, status").eq("id", job.account_id).maybeSingle()
+    ? await db.from("social_accounts").select("id, external_id, display_name, status, connected_via").eq("id", job.account_id).maybeSingle()
     : { data: null };
 
   const adapter = getAdapter(job.platform);
@@ -48,14 +48,19 @@ async function runJob(job: Job) {
     return;
   }
 
-  let mediaPaths: string[] = [];
+  // Platforms download media from a link, so each file gets a private link that works for one hour.
+  const media: { url: string; mime: string }[] = [];
   if (variant?.media_ids?.length) {
-    const { data: m } = await db.from("media_assets").select("path").in("id", variant.media_ids);
-    mediaPaths = (m ?? []).map((x) => x.path);
+    const { data: m } = await db.from("media_assets").select("id, path, mime").in("id", variant.media_ids);
+    const order = new Map<string, number>(variant.media_ids.map((id: string, n: number) => [id, n]));
+    for (const x of (m ?? []).sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0))) {
+      const { data: signed } = await db.storage.from("media").createSignedUrl(x.path, 3600);
+      if (signed?.signedUrl) media.push({ url: signed.signedUrl, mime: x.mime });
+    }
   }
   let result;
   try {
-    result = await adapter.publish({ platform: job.platform, caption: variant?.caption ?? "", hashtags: variant?.hashtags ?? "", mediaPaths, account });
+    result = await adapter.publish({ platform: job.platform, caption: variant?.caption ?? "", hashtags: variant?.hashtags ?? "", media, account });
   } catch (e) {
     result = { kind: "temporary" as const, message: e instanceof Error ? e.message : "Unknown error" };
   }
