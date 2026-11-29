@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAdapter } from "./adapters";
+import { notifyUser } from "@/lib/notify";
 
 const MAX_ATTEMPTS = 5;
 const BACKOFF_MIN = [1, 5, 15, 60, 180];
@@ -18,7 +19,13 @@ async function setContentStatus(contentId: string) {
   else if (s.some((x) => x === "failed")) status = "failed";
   else if (s.some((x) => x === "manual_required")) status = "manual_required";
   else status = "published";
+  const { data: before } = await db.from("content_items").select("status,title,created_by").eq("id", contentId).maybeSingle();
   await db.from("content_items").update({ status, updated_at: new Date().toISOString() }).eq("id", contentId);
+  if (before && before.status !== status) {
+    if (status === "published") await notifyUser(before.created_by, "Post published", `"${before.title}" is published.`);
+    if (status === "failed") await notifyUser(before.created_by, "Publishing failed", `"${before.title}" failed. Open Publishing to retry.`, "warning");
+    if (status === "manual_required") await notifyUser(before.created_by, "Manual publishing required", `"${before.title}" needs to be posted by hand. Open Publishing.`, "warning");
+  }
 }
 export { setContentStatus };
 

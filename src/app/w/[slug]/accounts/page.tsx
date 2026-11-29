@@ -22,6 +22,23 @@ export default async function AccountsPage({ params }: { params: Promise<{ slug:
         <p className="text-sm text-muted">Pages and profiles for each platform. You can add several of the same platform.</p>
       </div>
 
+      {!!accounts?.length && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {Object.entries(ACCOUNT_STATUS).map(([k, v]) => {
+            const n = accounts.filter((a) => a.status === k).length;
+            return (
+              <Card key={k} className="p-4">
+                <div className="text-2xl font-semibold">{n}</div>
+                <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs ${v.cls}`}>{v.label}</span>
+              </Card>
+            );
+          })}
+        </div>
+      )}
+      {accounts?.some((a) => a.status === "reconnect_required") && (
+        <Card className="border-danger/40 text-sm text-danger">Some accounts need to be reconnected before they can publish.</Card>
+      )}
+
       {canManage && (
         <Card>
           <h2 className="mb-3 font-medium">Add an account</h2>

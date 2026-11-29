@@ -7,6 +7,7 @@ import { PLATFORMS } from "@/lib/platforms";
 import { localToUtc } from "@/lib/utils";
 import { createJobs, clearUnsentJobs } from "@/lib/publishing/jobs";
 import { processDue } from "@/lib/publishing/worker";
+import { notifyUser } from "@/lib/notify";
 
 export type VariantInput = { platform: string; caption: string; hashtags: string; media_ids: string[]; account_ids?: string[] };
 export type SavePayload = {
@@ -14,6 +15,7 @@ export type SavePayload = {
   title: string;
   scheduled_local: string;
   needs_approval: boolean;
+  campaign_id?: string | null;
   variants: VariantInput[];
   intent: "draft" | "submit";
 };
@@ -39,6 +41,12 @@ export async function saveContent(slug: string, p: SavePayload): Promise<{ error
     if ((data?.length ?? 0) !== mediaIds.length) return { error: "Some media was not found." };
   }
 
+  let campaign_id: string | null = null;
+  if (p.campaign_id) {
+    const { data: camp } = await supabase.from("campaigns").select("id").eq("id", p.campaign_id).eq("workspace_id", workspace.id).maybeSingle();
+    if (!camp) return { error: "Campaign not found." };
+    campaign_id = camp.id;
+  }
   const accountIds = [...new Set(variants.flatMap((v) => v.account_ids ?? []))];
   if (accountIds.length) {
     const { data: accs } = await supabase.from("social_accounts").select("id,platform").eq("workspace_id", workspace.id).in("id", accountIds);
@@ -59,13 +67,13 @@ export async function saveContent(slug: string, p: SavePayload): Promise<{ error
     if (!cur) return { error: "Post not found." };
     if (["publishing", "published"].includes(cur.status)) return { error: "This post is already published." };
     const { error } = await supabase.from("content_items").update({
-      title, scheduled_at, needs_approval: p.needs_approval, status, review_note: null, updated_at: new Date().toISOString(),
+      title, scheduled_at, needs_approval: p.needs_approval, status, campaign_id, review_note: null, updated_at: new Date().toISOString(),
     }).eq("id", id);
     if (error) return { error: error.message };
     await supabase.from("content_variants").delete().eq("content_id", id);
   } else {
     const { data, error } = await supabase.from("content_items").insert({
-      workspace_id: workspace.id, title, scheduled_at, needs_approval: p.needs_approval, status, created_by: user.id,
+      workspace_id: workspace.id, title, scheduled_at, needs_approval: p.needs_approval, status, campaign_id, created_by: user.id,
     }).select("id").single();
     if (error || !data) return { error: error?.message ?? "Could not save." };
     id = data.id;
@@ -87,11 +95,12 @@ export async function approveContent(slug: string, form: FormData) {
   const { workspace, user } = await requireWorkspace(slug, ["owner", "admin", "approver"]);
   const id = String(form.get("id") ?? "");
   const supabase = await createClient();
-  const { data: c } = await supabase.from("content_items").select("title,status,scheduled_at").eq("id", id).eq("workspace_id", workspace.id).maybeSingle();
+  const { data: c } = await supabase.from("content_items").select("title,status,scheduled_at,created_by").eq("id", id).eq("workspace_id", workspace.id).maybeSingle();
   if (!c || c.status !== "pending_review") return;
   const status = c.scheduled_at && new Date(c.scheduled_at) > new Date() ? "scheduled" : "ready";
   await supabase.from("content_items").update({ status, review_note: null, updated_at: new Date().toISOString() }).eq("id", id);
   if (status === "scheduled" && c.scheduled_at) await createJobs(workspace.id, id, c.scheduled_at);
+  await notifyUser(c.created_by, "Post approved", `"${c.title}" was approved.`);
   await supabase.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "content.approved", details: { title: c.title } });
   revalidatePath(`/w/${slug}/content`);
 }
@@ -101,8 +110,9 @@ export async function requestChanges(slug: string, form: FormData) {
   const id = String(form.get("id") ?? "");
   const note = String(form.get("note") ?? "").trim().slice(0, 500);
   const supabase = await createClient();
-  const { data: c } = await supabase.from("content_items").select("title,status").eq("id", id).eq("workspace_id", workspace.id).maybeSingle();
+  const { data: c } = await supabase.from("content_items").select("title,status,created_by").eq("id", id).eq("workspace_id", workspace.id).maybeSingle();
   if (!c || c.status !== "pending_review") return;
+  await notifyUser(c.created_by, "Changes needed", `"${c.title}": ${note || "Changes needed"}`, "warning");
   await supabase.from("content_items").update({ status: "draft", review_note: note || "Changes needed", updated_at: new Date().toISOString() }).eq("id", id);
   await supabase.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "content.changes_requested", details: { title: c.title, note } });
   revalidatePath(`/w/${slug}/content`);

@@ -8,6 +8,8 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MasterBanner } from "@/components/master-banner";
+import { NotificationBell } from "@/components/notification-bell";
+import { UserRound } from "lucide-react";
 import { CreateWorkspaceForm } from "@/components/create-workspace-form";
 
 export default async function WorkspacesPage() {
@@ -29,6 +31,8 @@ export default async function WorkspacesPage() {
           </div>
           <div className="flex items-center gap-1">
             {profile.is_master && <Link href="/admin"><Button variant="outline">Security</Button></Link>}
+            <Suspense fallback={null}><NotificationBell /></Suspense>
+            <Link href="/account" aria-label="My account" className="flex h-9 w-9 items-center justify-center rounded-xl hover:bg-border/50"><UserRound size={18} /></Link>
             <ThemeToggle />
             <form action={logout}><Button variant="ghost" aria-label="Log out" className="h-9 w-9 px-0"><LogOut size={18} /></Button></form>
           </div>

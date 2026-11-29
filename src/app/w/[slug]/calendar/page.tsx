@@ -3,14 +3,60 @@ import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
-import { STATUS } from "@/lib/platforms";
+import { STATUS, platformName } from "@/lib/platforms";
 import { gmtLabel, utcToLocal } from "@/lib/utils";
 
-export default async function CalendarPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ m?: string }> }) {
+function ViewToggle({ slug, active }: { slug: string; active: "month" | "list" }) {
+  const cls = (on: boolean) => `rounded-xl px-3 py-1.5 text-sm ${on ? "bg-primary text-primary-fg" : "bg-border/50 hover:bg-border"}`;
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <h1 className="text-2xl font-semibold">Calendar</h1>
+      <div className="flex gap-1.5">
+        <Link href={`/w/${slug}/calendar`} className={cls(active === "month")}>Month</Link>
+        <Link href={`/w/${slug}/calendar?view=list`} className={cls(active === "list")}>List</Link>
+      </div>
+    </div>
+  );
+}
+
+export default async function CalendarPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ m?: string; view?: string }> }) {
   const { slug } = await params;
-  const { m } = await searchParams;
+  const { m, view } = await searchParams;
   const { workspace, role } = await requireWorkspace(slug);
   const canEdit = ["owner", "admin", "editor"].includes(role);
+  if (view === "list") {
+    const supabase = await createClient();
+    const { data: upcoming } = await supabase.from("content_items").select("id,title,status,scheduled_at,content_variants(platform)")
+      .eq("workspace_id", workspace.id).gte("scheduled_at", new Date().toISOString()).order("scheduled_at").limit(200);
+    const dayFmt = new Intl.DateTimeFormat("en-GB", { timeZone: workspace.timezone, weekday: "long", day: "numeric", month: "long" });
+    const timeFmt = new Intl.DateTimeFormat("en-GB", { timeZone: workspace.timezone, timeStyle: "short" });
+    const groups = new Map<string, typeof upcoming>();
+    for (const it of upcoming ?? []) {
+      const k = dayFmt.format(new Date(it.scheduled_at!));
+      groups.set(k, [...(groups.get(k) ?? []), it]);
+    }
+    return (
+      <div className="space-y-5">
+        <ViewToggle slug={slug} active="list" />
+        {!upcoming?.length ? <Card className="py-10 text-center text-sm text-muted">Nothing scheduled ahead.</Card> : [...groups.entries()].map(([day, list]) => (
+          <div key={day} className="space-y-2">
+            <h2 className="text-sm font-medium text-muted">{day}</h2>
+            <Card className="divide-y divide-border p-0">
+              {list!.map((p) => (
+                <div key={p.id} className="flex flex-wrap items-center gap-3 p-4 text-sm">
+                  <span className="w-14 shrink-0 text-muted">{timeFmt.format(new Date(p.scheduled_at!))}</span>
+                  {canEdit ? <Link href={`/w/${slug}/content/${p.id}`} className="min-w-0 flex-1 truncate font-medium hover:text-primary">{p.title}</Link> : <span className="min-w-0 flex-1 truncate font-medium">{p.title}</span>}
+                  <span className="text-xs text-muted">{(p.content_variants as { platform: string }[]).map((v) => platformName(v.platform)).join(", ")}</span>
+                  <span className={`rounded-full px-2.5 py-1 text-xs ${STATUS[p.status]?.cls}`}>{STATUS[p.status]?.label}</span>
+                </div>
+              ))}
+            </Card>
+          </div>
+        ))}
+        <p className="text-xs text-muted">Times shown in {workspace.timezone} ({gmtLabel(workspace.timezone)}).</p>
+      </div>
+    );
+  }
   const nowLocal = utcToLocal(new Date().toISOString(), workspace.timezone);
   const ym = /^\d{4}-\d{2}$/.test(m ?? "") ? m! : nowLocal.slice(0, 7);
   const [y, mo] = ym.split("-").map(Number);
@@ -37,8 +83,9 @@ export default async function CalendarPage({ params, searchParams }: { params: P
 
   return (
     <div className="space-y-5">
+      <ViewToggle slug={slug} active="month" />
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">{first.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}</h1>
+        <h2 className="text-lg font-medium">{first.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}</h2>
         <div className="flex gap-1">
           <Link href={`/w/${slug}/calendar?m=${shift(-1)}`} className="rounded-xl border border-border p-2 hover:bg-border/40" aria-label="Previous month"><ChevronLeft size={16} /></Link>
           <Link href={`/w/${slug}/calendar?m=${shift(1)}`} className="rounded-xl border border-border p-2 hover:bg-border/40" aria-label="Next month"><ChevronRight size={16} /></Link>

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { Download, Plus } from "lucide-react";
 import { requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
@@ -11,15 +11,16 @@ import { approveContent, deleteContent, publishNow, requestChanges } from "./act
 
 const FILTERS = ["all", "draft", "pending_review", "ready", "scheduled", "published"];
 
-export default async function ContentPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ s?: string }> }) {
+export default async function ContentPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ s?: string; c?: string }> }) {
   const { slug } = await params;
-  const { s = "all" } = await searchParams;
+  const { s = "all", c: campaignId } = await searchParams;
   const { workspace, role } = await requireWorkspace(slug);
   const canEdit = ["owner", "admin", "editor"].includes(role);
   const canReview = ["owner", "admin", "approver"].includes(role);
   const supabase = await createClient();
   let q = supabase.from("content_items").select("id,title,status,scheduled_at,review_note,content_variants(platform)").eq("workspace_id", workspace.id).order("updated_at", { ascending: false }).limit(100);
   if (s !== "all" && FILTERS.includes(s)) q = q.eq("status", s);
+  if (campaignId && /^[0-9a-f-]{36}$/.test(campaignId)) q = q.eq("campaign_id", campaignId);
   const { data: items } = await q;
   const fmt = new Intl.DateTimeFormat("en-GB", { timeZone: workspace.timezone, dateStyle: "medium", timeStyle: "short" });
 
@@ -30,11 +31,14 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
           <h1 className="text-2xl font-semibold">Content</h1>
           <p className="text-sm text-muted">All posts in one place.</p>
         </div>
-        {canEdit && <Link href={`/w/${slug}/content/new`}><Button><Plus size={16} /> New post</Button></Link>}
+        <div className="flex items-center gap-2">
+          <a href={`/w/${slug}/export`} download><Button variant="outline" type="button"><Download size={16} /> Export CSV</Button></a>
+          {canEdit && <Link href={`/w/${slug}/content/new`}><Button><Plus size={16} /> New post</Button></Link>}
+        </div>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {FILTERS.map((f) => (
-          <Link key={f} href={`/w/${slug}/content?s=${f}`}
+          <Link key={f} href={`/w/${slug}/content?s=${f}${campaignId ? `&c=${campaignId}` : ""}`}
             className={`rounded-xl px-3 py-1.5 text-sm ${s === f ? "bg-primary text-primary-fg" : "bg-border/50 hover:bg-border"}`}>
             {f === "all" ? "All" : STATUS[f].label}
           </Link>

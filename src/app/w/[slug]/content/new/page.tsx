@@ -11,6 +11,7 @@ export default async function NewContent({ params, searchParams }: { params: Pro
   const supabase = await createClient();
   const media = await loadMedia(supabase, workspace.id);
   const { data: accountRows } = await supabase.from("social_accounts").select("id,platform,display_name,status").eq("workspace_id", workspace.id).order("created_at");
+  const { data: campaignRows } = await supabase.from("campaigns").select("id,name").eq("workspace_id", workspace.id).order("created_at", { ascending: false });
   const accounts = (accountRows ?? []) as { id: string; platform: string; display_name: string; status: string }[];
   // A day picked on the calendar: 9:00 that day, or the next full hour if it is today.
   let defaultWhen = "";
@@ -25,7 +26,7 @@ export default async function NewContent({ params, searchParams }: { params: Pro
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-semibold">New post</h1>
-      <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts} timezone={workspace.timezone} defaultWhen={defaultWhen} />
+      <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts} campaigns={campaignRows ?? []} timezone={workspace.timezone} defaultWhen={defaultWhen} />
     </div>
   );
 }

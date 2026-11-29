@@ -15,6 +15,7 @@ export default async function EditContent({ params }: { params: Promise<{ slug: 
   const { data: vs } = await supabase.from("content_variants").select("platform,caption,hashtags,media_ids,account_ids").eq("content_id", id);
   const media = await loadMedia(supabase, workspace.id);
   const { data: accountRows } = await supabase.from("social_accounts").select("id,platform,display_name,status").eq("workspace_id", workspace.id).order("created_at");
+  const { data: campaignRows } = await supabase.from("campaigns").select("id,name").eq("workspace_id", workspace.id).order("created_at", { ascending: false });
   const accounts = (accountRows ?? []) as { id: string; platform: string; display_name: string; status: string }[];
   const locked = ["publishing", "published"].includes(c.status);
   return (
@@ -24,8 +25,8 @@ export default async function EditContent({ params }: { params: Promise<{ slug: 
         <span className={`rounded-full px-2.5 py-1 text-xs ${STATUS[c.status]?.cls}`}>{STATUS[c.status]?.label}</span>
       </div>
       {locked ? <p className="text-sm text-muted">This post is already published and cannot be edited.</p> : (
-        <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts} timezone={workspace.timezone}
-          initial={{ id, title: c.title, scheduled_local: utcToLocal(c.scheduled_at, workspace.timezone), needs_approval: c.needs_approval, review_note: c.review_note, variants: (vs ?? []) as never }} />
+        <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts} campaigns={campaignRows ?? []} timezone={workspace.timezone}
+          initial={{ id, campaign_id: c.campaign_id, title: c.title, scheduled_local: utcToLocal(c.scheduled_at, workspace.timezone), needs_approval: c.needs_approval, review_note: c.review_note, variants: (vs ?? []) as never }} />
       )}
     </div>
   );

@@ -6,6 +6,8 @@ import { logout } from "@/app/(auth)/actions";
 import { Sidebar } from "@/components/sidebar";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { MasterBanner } from "@/components/master-banner";
+import { NotificationBell } from "@/components/notification-bell";
+import { UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default async function WorkspaceLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
@@ -23,6 +25,8 @@ export default async function WorkspaceLayout({ children, params }: { children: 
         </Sidebar>
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="flex items-center justify-end gap-1 border-b border-border px-4 py-2">
+            <Suspense fallback={null}><NotificationBell /></Suspense>
+            <Link href="/account" aria-label="My account" className="flex h-9 w-9 items-center justify-center rounded-xl hover:bg-border/50"><UserRound size={18} /></Link>
             <ThemeToggle />
             <form action={logout}><Button variant="ghost" aria-label="Log out" className="h-9 w-9 px-0"><LogOut size={18} /></Button></form>
           </header>

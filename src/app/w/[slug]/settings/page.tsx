@@ -1,6 +1,11 @@
 import { requireWorkspace } from "@/lib/auth";
 import { Card } from "@/components/ui/card";
 import { TimezoneForm } from "@/components/timezone-form";
+import { ActionForm } from "@/components/action-form";
+import { Button } from "@/components/ui/button";
+import { Input, Label } from "@/components/ui/input";
+import { PLATFORMS } from "@/lib/platforms";
+import { updateWorkspace } from "./actions";
 
 export default async function SettingsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -8,6 +13,25 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-semibold">Settings</h1>
+      <Card>
+        <h2 className="mb-3 font-medium">Workspace</h2>
+        <ActionForm action={updateWorkspace.bind(null, slug)} success="Workspace saved" className="space-y-4">
+          <div><Label htmlFor="name">Name</Label><Input id="name" name="name" defaultValue={workspace.name} className="sm:max-w-sm" /></div>
+          <div>
+            <Label>Platforms</Label>
+            <div className="grid grid-cols-2 gap-2 sm:max-w-md">
+              {PLATFORMS.map((p) => (
+                <label key={p.id} className="flex cursor-pointer items-center gap-2 rounded-xl border border-border p-2.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5">
+                  <input type="checkbox" name="platforms" value={p.id} defaultChecked={workspace.enabled_platforms.includes(p.id)} className="accent-[var(--primary)]" />
+                  {p.name}
+                </label>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-muted">Turning a platform off hides it in the composer. Existing posts and accounts are not deleted.</p>
+          </div>
+          <Button type="submit">Save</Button>
+        </ActionForm>
+      </Card>
       <Card className="space-y-3">
         <div>
           <h2 className="font-medium">Timezone</h2>

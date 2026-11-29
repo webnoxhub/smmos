@@ -14,17 +14,19 @@ type Account = { id: string; platform: string; display_name: string; status: str
 type Props = {
   slug: string;
   accounts?: Account[];
+  campaigns?: { id: string; name: string }[];
   timezone?: string;
   defaultWhen?: string;
   enabled: string[];
   media: Media[];
-  initial?: { id: string; title: string; scheduled_local: string; needs_approval: boolean; variants: VariantInput[]; review_note?: string | null };
+  initial?: { id: string; campaign_id?: string | null; title: string; scheduled_local: string; needs_approval: boolean; variants: VariantInput[]; review_note?: string | null };
 };
 
-export function Composer({ slug, enabled, media, accounts = [], timezone = "UTC", defaultWhen = "", initial }: Props) {
+export function Composer({ slug, enabled, media, accounts = [], campaigns = [], timezone = "UTC", defaultWhen = "", initial }: Props) {
   const platforms = PLATFORMS.filter((p) => enabled.includes(p.id));
   const [title, setTitle] = useState(initial?.title ?? "");
   const [when, setWhen] = useState(initial?.scheduled_local ?? defaultWhen);
+  const [campaign, setCampaign] = useState(initial?.campaign_id ?? "");
   const [needs, setNeeds] = useState(initial?.needs_approval ?? false);
   const [vars, setVars] = useState<Record<string, VariantInput>>(() =>
     Object.fromEntries(platforms.map((p) => [p.id, initial?.variants.find((v) => v.platform === p.id) ?? { platform: p.id, caption: "", hashtags: "", media_ids: [], account_ids: [] }])),
@@ -46,7 +48,7 @@ export function Composer({ slug, enabled, media, accounts = [], timezone = "UTC"
     setError("");
     start(async () => {
       const list = Object.values(vars).filter((x) => x.caption.trim() || x.hashtags.trim() || x.media_ids.length || x.account_ids?.length);
-      const res = await saveContent(slug, { id: initial?.id, title, scheduled_local: when, needs_approval: needs, variants: list, intent });
+      const res = await saveContent(slug, { id: initial?.id, title, scheduled_local: when, needs_approval: needs, campaign_id: campaign || null, variants: list, intent });
       if (res?.error) setError(res.error);
     });
   }
@@ -63,6 +65,15 @@ export function Composer({ slug, enabled, media, accounts = [], timezone = "UTC"
           <Label htmlFor="when">{`Publish time (${timezone}, ${gmtLabel(timezone)})`}</Label>
           <Input id="when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} />
         </div>
+        {!!campaigns.length && (
+          <div>
+            <Label htmlFor="campaign">Campaign (optional)</Label>
+            <select id="campaign" value={campaign} onChange={(e) => setCampaign(e.target.value)} className="h-10 w-full rounded-xl border border-border bg-card px-2 text-sm">
+              <option value="">None</option>
+              {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+        )}
         <label className="flex items-end gap-2 pb-2 text-sm">
           <input type="checkbox" checked={needs} onChange={(e) => setNeeds(e.target.checked)} className="accent-[var(--primary)]" />
           Needs approval before publishing
