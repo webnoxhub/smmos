@@ -12,7 +12,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-fg">
             <Sparkles size={18} />
           </span>
-          Social Workspace OS
+          Webnox Social
         </div>
         <h1 className="text-xl font-semibold">{title}</h1>
         <p className="mb-5 mt-1 text-sm text-muted">{subtitle}</p>

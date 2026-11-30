@@ -12,7 +12,7 @@ const META_STEPS = [
   "Log in to Facebook with the account that manages your Page.",
   "Choose Opt in to current Pages only, then tick only the Pages that belong to this business.",
   "On the Businesses screen, choose the business that owns those Pages.",
-  "Allow the permissions Meta shows. These let SMM OS post for you.",
+  "Allow the permissions Meta shows. These let Webnox Social post for you.",
   "You come back to the Accounts page. Your Page, and the Instagram account linked to it, show as Connected.",
 ];
 

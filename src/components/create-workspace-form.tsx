@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { PLATFORMS } from "@/lib/platforms";
@@ -11,7 +11,8 @@ export function CreateWorkspaceForm() {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [touched, setTouched] = useState(false);
-  const host = typeof window !== "undefined" ? window.location.host : "smm-os.vercel.app";
+  const [host, setHost] = useState("");
+  useEffect(() => setHost(window.location.host), []);
   return (
     <form action={action} className="space-y-4">
       <div>

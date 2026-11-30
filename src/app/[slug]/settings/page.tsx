@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import { requireWorkspace } from "@/lib/auth";
 import { Card } from "@/components/ui/card";
 import { TimezoneForm } from "@/components/timezone-form";
@@ -10,6 +11,7 @@ import { updateWorkspace } from "./actions";
 export default async function SettingsPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { workspace } = await requireWorkspace(slug, ["owner", "admin"]);
+  const host = (await headers()).get("host") ?? "";
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-semibold">Settings</h1>
@@ -20,7 +22,7 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
           <div>
             <Label htmlFor="slug">Workspace address</Label>
             <Input id="slug" name="slug" defaultValue={workspace.slug} maxLength={30} className="sm:max-w-sm" />
-            <p className="mt-1 text-xs text-muted">Your team opens the workspace at this address, for example smm-os.vercel.app/{workspace.slug}. Small letters, numbers and hyphens. If you change it, share the new address with your team.</p>
+            <p className="mt-1 text-xs text-muted">Your team opens the workspace at this address, for example {host}/{workspace.slug}. Small letters, numbers and hyphens. If you change it, share the new address with your team.</p>
           </div>
           <div>
             <Label>Platforms</Label>

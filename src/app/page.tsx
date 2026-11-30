@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { headers } from "next/headers";
 import { ArrowRight, CalendarClock, CheckCheck, Layers, ShieldCheck, Sparkles, Users2 } from "lucide-react";
 import { getUser } from "@/lib/auth";
 import { Logo } from "@/components/logo";
@@ -8,8 +9,8 @@ import { JoinForm } from "@/components/join-form";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 
-const FEATURES = [
-  { icon: Layers, title: "A workspace for every business", text: "Each business gets its own private space with its own team, accounts, media and address, like smm-os.vercel.app/wh." },
+const features = (host: string) => [
+  { icon: Layers, title: "A workspace for every business", text: `Each business gets its own private space with its own team, accounts, media and address, like ${host}/wh.` },
   { icon: CalendarClock, title: "Plan on a calendar", text: "See every post by day, schedule in your own timezone, or click a day to add a post." },
   { icon: CheckCheck, title: "Approval before publishing", text: "Drafts can go to a reviewer first. They approve it or send it back with a note." },
   { icon: Sparkles, title: "AI that helps you write", text: "Captions, hashtags and a quality check for each post. The AI suggests, you decide." },
@@ -17,9 +18,9 @@ const FEATURES = [
   { icon: ShieldCheck, title: "Secure by design", text: "Business data is separated, logins are locked after too many wrong tries, and every action is logged." },
 ];
 
-const STEPS = [
+const steps = (host: string) => [
   { n: "1", title: "Ask to join", text: "Send a request below. We set up a workspace for your business." },
-  { n: "2", title: "Open your address", text: "You get a short address, for example smm-os.vercel.app/wh. Your team logs in there." },
+  { n: "2", title: "Open your address", text: `You get a short address, for example ${host}/wh. Your team logs in there.` },
   { n: "3", title: "Plan and publish", text: "Write posts, get them approved and publish. Facebook and Instagram can publish automatically." },
 ];
 
@@ -29,11 +30,14 @@ const PLATFORMS = [
 
 export default async function Home() {
   const user = await getUser();
+  const host = (await headers()).get("host") ?? "yourdomain.com";
+  const FEATURES = features(host);
+  const STEPS = steps(host);
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
-          <Link href="/" aria-label="SMM OS home"><Logo /></Link>
+          <Link href="/" aria-label="Webnox Social home"><Logo /></Link>
           <nav className="flex items-center gap-1">
             <a href="#features" className="hidden rounded-xl px-3 py-2 text-sm text-muted hover:text-foreground sm:block">Features</a>
             <a href="#join" className="hidden rounded-xl px-3 py-2 text-sm text-muted hover:text-foreground sm:block">Join us</a>

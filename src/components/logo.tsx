@@ -22,7 +22,7 @@ export function Logo({ className, size = 36 }: { className?: string; size?: numb
   return (
     <span className={cn("inline-flex items-center gap-2.5 font-semibold tracking-tight", className)}>
       <LogoMark size={size} />
-      <span className="leading-none">SMM <span className="text-primary">OS</span></span>
+      <span className="leading-none">Webnox <span className="text-primary">Social</span></span>
     </span>
   );
 }

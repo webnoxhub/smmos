@@ -7,8 +7,8 @@ import "./globals.css";
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Social Workspace OS",
-  description: "Plan, schedule and track social media for every business in one place.",
+  title: "Webnox Social",
+  description: "Webnox Social: plan, approve and publish social media for every business, each in its own private workspace.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

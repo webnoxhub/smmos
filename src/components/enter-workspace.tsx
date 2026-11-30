@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,8 @@ export function EnterWorkspace() {
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const router = useRouter();
-  const host = typeof window !== "undefined" ? window.location.host : "smm-os.vercel.app";
+  const [host, setHost] = useState("");
+  useEffect(() => setHost(window.location.host), []);
 
   function go(e: React.FormEvent) {
     e.preventDefault();
