@@ -1,5 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { cleanSlug, slugError } from "@/lib/slug";
+import { PLATFORMS } from "@/lib/platforms";
 import { requireMaster } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { audit } from "@/lib/lockout";
@@ -61,4 +64,39 @@ export async function setRequestStatus(form: FormData) {
   if (!["new", "contacted", "closed"].includes(status)) return { error: "Bad status." };
   await db.from("join_requests").update({ status }).eq("id", id);
   revalidatePath("/admin/requests");
+}
+
+export async function updateWorkspaceAdmin(form: FormData) {
+  const { master, db } = await guardMaster();
+  const id = String(form.get("workspace_id") ?? "");
+  const { data: cur } = await db.from("workspaces").select("slug,name").eq("id", id).maybeSingle();
+  if (!cur) return { error: "Workspace not found." };
+  const name = String(form.get("name") ?? "").trim().slice(0, 60);
+  if (name.length < 2) return { error: "Enter a workspace name." };
+  const slug = cleanSlug(String(form.get("slug") ?? ""));
+  if (slug !== cur.slug) {
+    const bad = slugError(slug);
+    if (bad) return { error: bad };
+  }
+  const valid = PLATFORMS.map((p) => p.id as string);
+  const platforms = form.getAll("platforms").map(String).filter((p) => valid.includes(p));
+  const { error } = await db.from("workspaces").update({ name, slug, enabled_platforms: platforms }).eq("id", id);
+  if (error) return { error: /duplicate|unique/i.test(error.message) ? "That address is already taken. Choose another." : error.message };
+  await db.from("audit_logs").insert({ workspace_id: id, user_id: master.id, email: master.email, action: "master.workspace_edited", details: { name, slug, platforms } });
+  revalidatePath("/admin/workspaces");
+  revalidatePath(`/${cur.slug}`, "layout");
+}
+
+export async function deleteWorkspaceAdmin(form: FormData) {
+  const { master, db } = await guardMaster();
+  const id = String(form.get("workspace_id") ?? "");
+  const typed = String(form.get("confirm") ?? "").trim();
+  const { data: cur } = await db.from("workspaces").select("slug,name").eq("id", id).maybeSingle();
+  if (!cur) return { error: "Workspace not found." };
+  if (typed !== cur.slug) return { error: `Type the address "${cur.slug}" to confirm.` };
+  const { error } = await db.from("workspaces").delete().eq("id", id);
+  if (error) return { error: error.message };
+  await db.from("audit_logs").insert({ user_id: master.id, email: master.email, action: "master.workspace_deleted", details: { name: cur.name, slug: cur.slug } });
+  revalidatePath("/admin/workspaces");
+  redirect("/admin/workspaces");
 }

@@ -15,12 +15,17 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
   const isMaster = (await getProfile()).is_master;
   const canManage = role === "owner" || role === "admin";
   const supabase = await createClient();
-  const [{ data: members }, { data: invites }] = await Promise.all([
-    supabase.from("workspace_members").select("user_id, role, profiles(email, full_name)").eq("workspace_id", workspace.id).order("created_at"),
+  const [{ data: memberRows }, { data: invites }] = await Promise.all([
+    supabase.from("workspace_members").select("user_id, role").eq("workspace_id", workspace.id).order("created_at"),
     canManage
       ? supabase.from("workspace_invites").select("id,email,role,expires_at").eq("workspace_id", workspace.id).is("accepted_at", null).order("created_at", { ascending: false })
       : Promise.resolve({ data: [] as { id: string; email: string; role: string; expires_at: string }[] }),
   ]);
+
+  const ids = (memberRows ?? []).map((m) => m.user_id);
+  const { data: profileRows } = ids.length ? await supabase.from("profiles").select("id,email,full_name").in("id", ids) : { data: [] };
+  const profileOf = new Map((profileRows ?? []).map((p) => [p.id as string, p]));
+  const members = (memberRows ?? []).map((m) => ({ ...m, profiles: profileOf.get(m.user_id) ?? null }));
 
   return (
     <div className="space-y-6">

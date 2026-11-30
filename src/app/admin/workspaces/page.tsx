@@ -7,14 +7,16 @@ import { Button } from "@/components/ui/button";
 export default async function AdminWorkspaces() {
   await requireMaster();
   const db = createAdminClient();
-  const [{ data: workspaces }, { data: members }] = await Promise.all([
+  const [{ data: workspaces }, { data: members }, { data: profiles }] = await Promise.all([
     db.from("workspaces").select("id,name,slug,created_at,enabled_platforms").order("created_at", { ascending: false }),
-    db.from("workspace_members").select("workspace_id,user_id,role,profiles(email)"),
+    db.from("workspace_members").select("workspace_id,user_id,role"),
+    db.from("profiles").select("id,email"),
   ]);
+  const emailOf = new Map((profiles ?? []).map((p) => [p.id as string, p.email as string]));
   const byWs = new Map<string, { user_id: string; role: string; email: string }[]>();
   for (const m of members ?? []) {
     const list = byWs.get(m.workspace_id) ?? [];
-    list.push({ user_id: m.user_id, role: m.role, email: (m.profiles as unknown as { email: string } | null)?.email ?? "" });
+    list.push({ user_id: m.user_id, role: m.role, email: emailOf.get(m.user_id) ?? "" });
     byWs.set(m.workspace_id, list);
   }
   return (
@@ -24,7 +26,8 @@ export default async function AdminWorkspaces() {
         <Card className="divide-y divide-border p-0">
           {workspaces.map((w) => {
             const list = byWs.get(w.id) ?? [];
-            const owner = list.find((m) => m.role === "owner")?.email ?? "-";
+            const owners = list.filter((m) => m.role === "owner").map((m) => m.email).filter(Boolean);
+            const owner = owners.length ? owners.join(", ") : "-";
             return (
               <div key={w.id} className="space-y-2 p-4">
                 <div className="flex flex-wrap items-center gap-3">
@@ -33,6 +36,7 @@ export default async function AdminWorkspaces() {
                     <div className="text-xs text-muted">Owner {owner} · {list.length} members · {w.enabled_platforms.length} platforms · created {new Date(w.created_at).toLocaleDateString()}</div>
                   </div>
                   <Link href={`/${w.slug}`}><Button type="button" variant="outline" className="h-8 px-3 text-xs">Open</Button></Link>
+                  <Link href={`/admin/workspaces/${w.id}/edit`}><Button type="button" className="h-8 px-3 text-xs">Edit</Button></Link>
                   <Link href={`/admin/workspaces/${w.id}/audit`}><Button type="button" variant="outline" className="h-8 px-3 text-xs">Audit log</Button></Link>
                 </div>
               </div>
