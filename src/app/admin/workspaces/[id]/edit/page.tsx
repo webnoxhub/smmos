@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { ActionForm } from "@/components/action-form";
-import { PLATFORMS } from "@/lib/platforms";
+import { ACCOUNT_STATUS, PLATFORMS } from "@/lib/platforms";
 import { deleteWorkspaceAdmin, updateWorkspaceAdmin } from "../../../actions";
 
 export default async function EditWorkspace({ params }: { params: Promise<{ id: string }> }) {
@@ -16,6 +16,7 @@ export default async function EditWorkspace({ params }: { params: Promise<{ id: 
   const db = createAdminClient();
   const { data: w } = await db.from("workspaces").select("id,name,slug,enabled_platforms").eq("id", id).maybeSingle();
   if (!w) notFound();
+  const { data: accounts } = await db.from("social_accounts").select("id,platform,display_name,status,connected_via").eq("workspace_id", id).order("created_at");
   const { data: members } = await db.from("workspace_members").select("user_id,role").eq("workspace_id", id);
   const ids = (members ?? []).map((m) => m.user_id);
   const { data: profiles } = ids.length ? await db.from("profiles").select("id,email,full_name").in("id", ids) : { data: [] };
@@ -27,6 +28,41 @@ export default async function EditWorkspace({ params }: { params: Promise<{ id: 
         <h2 className="text-lg font-medium">Edit workspace</h2>
         <Link href="/admin/workspaces" className="text-sm text-primary">Back</Link>
       </div>
+
+      <Card className="space-y-4">
+        <div>
+          <h3 className="font-medium">Chosen platforms and accounts</h3>
+          <p className="text-sm text-muted">Every platform this workspace chose, and whether it is connected.</p>
+        </div>
+        {!w.enabled_platforms.length ? <p className="text-sm text-muted">No platform chosen yet.</p> : (
+          <ul className="divide-y divide-border">
+            {PLATFORMS.filter((p) => w.enabled_platforms.includes(p.id)).map((p) => {
+              const list = (accounts ?? []).filter((a) => a.platform === p.id);
+              const ok = list.some((a) => a.status === "connected");
+              return (
+                <li key={p.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-medium">{p.name}</span>
+                    <span className={`rounded-full px-2.5 py-1 text-xs ${ok ? "bg-success/15 text-success" : list.length ? "bg-warning/15 text-warning" : "bg-border/70 text-muted"}`}>
+                      {ok ? "Connected" : list.length ? "Not connected" : "No account yet"}
+                    </span>
+                  </div>
+                  {list.map((a) => (
+                    <div key={a.id} className="flex items-center justify-between gap-3 rounded-xl bg-border/30 px-3 py-2 text-sm">
+                      <span className="min-w-0 truncate">{a.display_name}<span className="text-muted"> · {a.connected_via === "oauth" ? "logged in with the platform" : "added by hand"}</span></span>
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs ${ACCOUNT_STATUS[a.status]?.cls}`}>{ACCOUNT_STATUS[a.status]?.label}</span>
+                    </div>
+                  ))}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {!!accounts?.some((a) => !w.enabled_platforms.includes(a.platform)) && (
+          <p className="text-xs text-muted">Some accounts belong to platforms that are turned off for this workspace, so they are not listed above.</p>
+        )}
+        <Link href={`/${w.slug}/accounts`}><Button type="button" variant="outline" className="h-8 px-3 text-xs">Open the accounts page</Button></Link>
+      </Card>
 
       <Card>
         <ActionForm action={updateWorkspaceAdmin} success="Workspace saved" className="space-y-4">
