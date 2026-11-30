@@ -6,11 +6,16 @@ import { Logo } from "@/components/logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 
-// Big and clear at the top of the page. After a little scrolling it shrinks and turns into frosted glass.
+// At the top the logo and the menu are big and sit a little lower. When you scroll, the logo slides and shrinks
+// toward the top left corner, the menu toward the top right corner, and a frosted bar fades in behind them.
+// Only transforms and opacity change, so it stays smooth and the page never jumps.
+const MOVE = "transform-gpu transition-transform duration-[350ms] ease-[cubic-bezier(0.4,0,0.2,1)] will-change-transform";
+
 export function HomeHeader({ loggedIn }: { loggedIn: boolean }) {
   const [small, setSmall] = useState(false);
   useEffect(() => {
-    const onScroll = () => setSmall(window.scrollY > 24);
+    // two thresholds, so it does not flicker around one scroll position
+    const onScroll = () => setSmall((s) => (s ? window.scrollY > 8 : window.scrollY > 40));
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
@@ -18,22 +23,24 @@ export function HomeHeader({ loggedIn }: { loggedIn: boolean }) {
 
   return (
     <>
-      <header
-        className={cn(
-          "fixed inset-x-0 top-0 z-30 border-b transition-all duration-300 ease-out",
-          small ? "border-border/60 bg-background/70 shadow-sm backdrop-blur-xl" : "border-transparent bg-transparent",
-        )}
-      >
-        <div className={cn("mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 transition-all duration-300 ease-out", small ? "h-14" : "h-20 sm:h-24")}>
-          <Link href="/" aria-label="Webnox Social home" className="origin-left">
-            <Logo size={small ? 30 : 46} className={cn("transition-all duration-300", small ? "text-base" : "text-xl sm:text-2xl")} />
+      <header className="fixed inset-x-0 top-0 z-30">
+        <div
+          aria-hidden
+          className={cn(
+            "absolute inset-0 border-b bg-background/70 backdrop-blur-xl transition-[opacity,transform] duration-[350ms] ease-[cubic-bezier(0.4,0,0.2,1)]",
+            small ? "translate-y-0 border-border/60 opacity-100 shadow-sm" : "-translate-y-2 border-transparent opacity-0",
+          )}
+        />
+        <div className="relative mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4">
+          <Link href="/" aria-label="Webnox Social home" className={cn("origin-top-left", MOVE, small ? "translate-x-0 translate-y-0 scale-100" : "translate-y-4 scale-[1.45] sm:translate-y-5")}>
+            <Logo size={32} />
           </Link>
-          <nav className="flex items-center gap-1">
-            <a href="#features" className={cn("hidden rounded-xl px-3 py-2 text-muted transition-all hover:text-foreground sm:block", small ? "text-sm" : "text-base")}>Features</a>
-            <a href="#join" className={cn("hidden rounded-xl px-3 py-2 text-muted transition-all hover:text-foreground sm:block", small ? "text-sm" : "text-base")}>Join us</a>
+          <nav className={cn("flex origin-top-right items-center gap-1", MOVE, small ? "translate-y-0 scale-100" : "translate-y-4 scale-[1.18] sm:translate-y-5")}>
+            <a href="#features" className="hidden rounded-xl px-3 py-2 text-sm text-muted hover:text-foreground sm:block">Features</a>
+            <a href="#join" className="hidden rounded-xl px-3 py-2 text-sm text-muted hover:text-foreground sm:block">Join us</a>
             <ThemeToggle />
             <Link href={loggedIn ? "/workspaces" : "/login"}>
-              <Button type="button" variant="outline" className={cn("transition-all", small ? "h-9" : "h-11 px-5")}>{loggedIn ? "Open app" : "Log in"}</Button>
+              <Button type="button" variant="outline" className="h-9">{loggedIn ? "Open app" : "Log in"}</Button>
             </Link>
           </nav>
         </div>
