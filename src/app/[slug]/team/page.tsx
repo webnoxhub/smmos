@@ -1,4 +1,4 @@
-import { requireWorkspace } from "@/lib/auth";
+import { getProfile, requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
 import { ActionForm } from "@/components/action-form";
@@ -12,6 +12,7 @@ const select = "h-9 rounded-xl border border-border bg-card px-2 text-sm";
 export default async function TeamPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const { workspace, role, user } = await requireWorkspace(slug);
+  const isMaster = (await getProfile()).is_master;
   const canManage = role === "owner" || role === "admin";
   const supabase = await createClient();
   const [{ data: members }, { data: invites }] = await Promise.all([
@@ -31,7 +32,7 @@ export default async function TeamPage({ params }: { params: Promise<{ slug: str
       {canManage && (
         <Card>
           <h2 className="mb-3 font-medium">Invite someone</h2>
-          <InviteForm slug={slug} roles={ROLES.filter((r) => r !== "admin" || role === "owner")} />
+          <InviteForm slug={slug} roles={[...(isMaster ? ["owner"] : []), ...ROLES.filter((r) => r !== "admin" || role === "owner")]} />
           <p className="mt-2 text-xs text-muted">After you create an invite, copy the link and send it. It works for 7 days, only for that email, and is shown once.</p>
         </Card>
       )}

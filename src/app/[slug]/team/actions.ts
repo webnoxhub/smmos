@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { createHash, randomBytes } from "crypto";
-import { requireWorkspace, type Role } from "@/lib/auth";
+import { getProfile, requireWorkspace, type Role } from "@/lib/auth";
+import { createInvite } from "@/lib/invites";
 import { createClient } from "@/lib/supabase/server";
 
 const INVITE_ROLES = ["admin", "editor", "approver", "viewer"];
@@ -15,22 +15,22 @@ async function log(workspaceId: string, userId: string, action: string, details:
   await supabase.from("audit_logs").insert({ workspace_id: workspaceId, user_id: userId, action, details });
 }
 
-export type InviteState = { error?: string; path?: string };
+export type InviteState = { error?: string; path?: string; emailed?: boolean; note?: string; email?: string };
 
 export async function inviteMember(slug: string, _: InviteState, form: FormData): Promise<InviteState> {
-  const { workspace, user, role } = await guard(slug);
+  const { workspace, user, role, masterView } = await guard(slug);
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const r = String(form.get("role") ?? "");
-  if (!email.includes("@") || !INVITE_ROLES.includes(r)) return { error: "Enter a valid email and role." };
+  const isMaster = masterView || (await getProfile()).is_master;
+  const allowed = isMaster ? ["owner", ...INVITE_ROLES] : INVITE_ROLES;
+  if (!email.includes("@") || !allowed.includes(r)) return { error: "Enter a valid email and role." };
   if (r === "admin" && role !== "owner") return { error: "Only the owner can invite admins." };
-  const token = randomBytes(24).toString("hex");
-  const token_hash = createHash("sha256").update(token).digest("hex");
   const supabase = await createClient();
-  const { error } = await supabase.from("workspace_invites").insert({ workspace_id: workspace.id, email, role: r, token_hash, invited_by: user.id });
-  if (error) return { error: error.message };
+  const inv = await createInvite(supabase, { workspaceId: workspace.id, workspaceName: workspace.name, email, role: r, invitedBy: user.id });
+  if (inv.error) return { error: inv.error };
   await log(workspace.id, user.id, "team.invited", { email, role: r });
   revalidatePath(`/${slug}/team`);
-  return { path: `/invite/${token}` };
+  return { path: inv.path, emailed: inv.emailed, note: inv.note, email };
 }
 
 export async function revokeInvite(slug: string, form: FormData) {

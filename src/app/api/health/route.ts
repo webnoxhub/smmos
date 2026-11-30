@@ -9,6 +9,10 @@ export function GET() {
   const enc = process.env.TOKEN_ENCRYPTION_KEY ?? "";
   const metaSecret = process.env.META_APP_SECRET ?? "";
   return NextResponse.json({
+    smtp_host_set: !!process.env.SMTP_HOST,
+    smtp_user_set: !!process.env.SMTP_USER,
+    smtp_pass_set: !!process.env.SMTP_PASS,
+    smtp_pass_has_spaces: /\s/.test(process.env.SMTP_PASS ?? ""),
     meta_app_id_set: !!process.env.META_APP_ID,
     meta_app_secret_set: !!metaSecret,
     meta_secret_has_spaces_or_quotes: /[\s"']/.test(metaSecret),

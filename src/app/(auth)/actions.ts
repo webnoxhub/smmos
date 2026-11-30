@@ -57,16 +57,18 @@ export async function signup(_: FormState, form: FormData): Promise<FormState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   const fullName = String(form.get("full_name") ?? "").trim();
+  const nextRaw = String(form.get("next") ?? "");
+  const next = nextRaw.startsWith("/") && !nextRaw.startsWith("//") ? nextRaw : "/workspaces";
   if (password.length < 8) return { error: "Password must be at least 8 characters." };
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { data: { full_name: fullName }, emailRedirectTo: `${await origin()}/auth/callback` },
+    options: { data: { full_name: fullName }, emailRedirectTo: `${await origin()}/auth/callback?next=${encodeURIComponent(next)}` },
   });
   if (error) return { error: error.message };
   await audit("auth.signup", email, {}, data.user?.id);
-  if (data.session) redirect("/workspaces");
+  if (data.session) redirect(next);
   return { message: "Check your email to confirm your account." };
 }
 

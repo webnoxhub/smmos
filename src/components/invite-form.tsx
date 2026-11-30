@@ -19,7 +19,7 @@ export function InviteForm({ slug, roles }: { slug: string; roles: string[] }) {
       {state.error && <p className="text-sm text-danger">{state.error}</p>}
       {state.path && (
         <div className="flex flex-wrap items-center gap-2 rounded-xl bg-success/10 p-3 text-sm">
-          <span className="text-success">Invite ready. Copy the link now, it is shown only once.</span>
+          <span className="text-success">{state.emailed ? `Email sent to ${state.email}. ` : "Invite ready. "}{state.emailed ? "You can also copy the link." : `${state.note ? state.note + " " : ""}Copy the link and send it yourself. It is shown only once.`}</span>
           <CopyButton path={state.path} />
         </div>
       )}

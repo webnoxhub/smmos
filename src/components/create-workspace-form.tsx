@@ -4,15 +4,40 @@ import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { PLATFORMS } from "@/lib/platforms";
 import { cleanSlug } from "@/lib/slug";
-import { createWorkspace } from "@/app/workspaces/actions";
+import { createWorkspace, type CreateState } from "@/app/workspaces/actions";
+import { CopyButton } from "@/components/copy-button";
+import Link from "next/link";
+import { CheckCircle2 } from "lucide-react";
 
 export function CreateWorkspaceForm() {
-  const [state, action, pending] = useActionState(createWorkspace, {} as { error?: string });
+  const [state, action, pending] = useActionState(createWorkspace, {} as CreateState);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [touched, setTouched] = useState(false);
   const [host, setHost] = useState("");
   useEffect(() => setHost(window.location.host), []);
+  if (state.created) {
+    const c = state.created;
+    return (
+      <div className="space-y-4">
+        <div className="flex items-start gap-3">
+          <CheckCircle2 className="mt-0.5 shrink-0 text-success" size={22} />
+          <div>
+            <div className="font-medium">{c.name} is ready</div>
+            <p className="text-sm text-muted">Address: {host}/{c.slug}</p>
+          </div>
+        </div>
+        <div className={`rounded-xl p-3 text-sm ${c.emailed ? "bg-success/10 text-success" : "bg-warning/10 text-warning"}`}>
+          {c.emailed ? `An invite email was sent to ${c.email}. When they open it, they become the owner of this workspace.` : `${c.note ?? "Email is not set up."} Copy the link below and send it to ${c.email} yourself.`}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {c.path && <CopyButton path={c.path} />}
+          <Link href={`/${c.slug}`}><Button type="button" variant="outline" className="h-8 px-3 text-xs">Open workspace</Button></Link>
+          <Button type="button" variant="ghost" className="h-8 px-3 text-xs" onClick={() => window.location.reload()}>Create another</Button>
+        </div>
+      </div>
+    );
+  }
   return (
     <form action={action} className="space-y-4">
       <div>
@@ -29,6 +54,11 @@ export function CreateWorkspaceForm() {
             className="h-10 min-w-0 flex-1 bg-transparent px-2 text-sm outline-none" />
         </div>
         <p className="mt-1 text-xs text-muted">Short and easy, for example wh. Small letters, numbers and hyphens. The team opens the workspace here.</p>
+      </div>
+      <div>
+        <Label htmlFor="owner_email">Client email (optional)</Label>
+        <Input id="owner_email" name="owner_email" type="email" placeholder="client@example.com" />
+        <p className="mt-1 text-xs text-muted">We email them a link. When they open it they become the owner of this workspace.</p>
       </div>
       <div>
         <Label>Platforms to enable</Label>

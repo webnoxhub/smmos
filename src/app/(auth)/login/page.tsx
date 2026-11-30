@@ -6,7 +6,7 @@ import { login } from "../actions";
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const { next } = await searchParams;
   return (
-    <AuthShell title="Welcome back" subtitle="Log in to open your workspaces.">
+    <AuthShell title={next?.startsWith("/invite") ? "You are invited" : "Welcome back"} subtitle={next?.startsWith("/invite") ? "Log in, or create an account with the same email the invite was sent to." : "Log in to open your workspaces."}>
       <AuthForm
         action={login}
         submit="Log in"
@@ -18,7 +18,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       />
       <div className="mt-4 flex justify-between text-sm text-muted">
         <Link href="/forgot-password" className="hover:text-primary">Forgot password?</Link>
-        <Link href="/signup" className="hover:text-primary">Create account</Link>
+        <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="hover:text-primary">Create account</Link>
       </div>
       <p className="mt-3 text-xs text-muted"><Link href="/master-login" className="hover:text-primary">Master login</Link> · <Link href="/" className="hover:text-primary">Home</Link></p>
     </AuthShell>
