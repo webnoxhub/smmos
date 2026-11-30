@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { requireMaster } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card } from "@/components/ui/card";
@@ -15,11 +14,7 @@ export default async function AdminPage() {
     db.from("audit_logs").select("id,action,email,created_at").like("action", "auth.%").order("created_at", { ascending: false }).limit(50),
   ]);
   return (
-    <main className="mx-auto w-full max-w-5xl space-y-6 p-4 sm:p-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Security</h1>
-        <Link href="/workspaces" className="text-sm text-primary">Back to workspaces</Link>
-      </div>
+    <div className="space-y-6">
 
       <Card>
         <h2 className="mb-3 font-semibold">Frozen and locked accounts</h2>
@@ -68,6 +63,6 @@ export default async function AdminPage() {
           </tbody>
         </table>
       </Card>
-    </main>
+    </div>
   );
 }

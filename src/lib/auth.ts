@@ -46,6 +46,7 @@ export type Role = "owner" | "admin" | "editor" | "approver" | "viewer";
 export const requireWorkspace = cache(async (slug: string, roles?: Role[]) => {
   const user = await requireUser();
   const supabase = await createClient();
+  type Ws = { id: string; name: string; slug: string; timezone: string; enabled_platforms: string[] };
   // One query: only my membership row, joined to the workspace with this slug.
   const { data: m } = await supabase
     .from("workspace_members")
@@ -53,8 +54,14 @@ export const requireWorkspace = cache(async (slug: string, roles?: Role[]) => {
     .eq("user_id", user.id)
     .eq("workspaces.slug", slug)
     .maybeSingle();
-  if (!m) notFound();
+  if (!m) {
+    // The master can look at any workspace, read only. Pages that need a role, and all actions, stay closed.
+    const profile = await getProfile();
+    if (!profile.is_master || roles) notFound();
+    const { data: ws } = await supabase.from("workspaces").select("id,name,slug,timezone,enabled_platforms").eq("slug", slug).maybeSingle();
+    if (!ws) notFound();
+    return { user, workspace: ws as Ws, role: "viewer" as Role, masterView: true };
+  }
   if (roles && !roles.includes(m.role as Role)) notFound();
-  const workspace = m.workspaces as unknown as { id: string; name: string; slug: string; timezone: string; enabled_platforms: string[] };
-  return { user, workspace, role: m.role as Role };
+  return { user, workspace: m.workspaces as unknown as Ws, role: m.role as Role, masterView: false };
 });

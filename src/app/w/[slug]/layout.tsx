@@ -12,10 +12,18 @@ import { Button } from "@/components/ui/button";
 
 export default async function WorkspaceLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { workspace, role } = await requireWorkspace(slug);
+  const { workspace, role, masterView } = await requireWorkspace(slug);
   return (
     <div className="flex min-h-screen flex-col">
       <Suspense fallback={null}><MasterBanner /></Suspense>
+      {masterView && (
+        <div className="bg-warning/15 px-4 py-2 text-sm text-warning">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2">
+            <span className="flex-1">You are viewing this workspace as master. It is read only.</span>
+            <Link href="/admin/workspaces" className="font-medium underline">Back to admin</Link>
+          </div>
+        </div>
+      )}
       <div className="flex flex-1">
         <Sidebar slug={slug} role={role}>
           <Link href="/workspaces" className="mb-4 flex items-center justify-between rounded-xl border border-border px-3 py-2 text-sm font-medium hover:bg-border/40">

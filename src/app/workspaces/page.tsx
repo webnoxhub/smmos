@@ -30,7 +30,7 @@ export default async function WorkspacesPage() {
             <p className="text-sm text-muted">{profile.email}</p>
           </div>
           <div className="flex items-center gap-1">
-            {profile.is_master && <Link href="/admin"><Button variant="outline">Security</Button></Link>}
+            {profile.is_master && <Link href="/admin"><Button variant="outline">Master</Button></Link>}
             <Suspense fallback={null}><NotificationBell /></Suspense>
             <Link href="/account" aria-label="My account" className="flex h-9 w-9 items-center justify-center rounded-xl hover:bg-border/50"><UserRound size={18} /></Link>
             <ThemeToggle />
