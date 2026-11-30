@@ -7,6 +7,8 @@ import { Input } from "@/components/ui/input";
 import { ACCOUNT_STATUS, PLATFORMS, platformName } from "@/lib/platforms";
 import { addAccount, removeAccount } from "./actions";
 import { metaConfigured } from "@/lib/meta";
+import { ExternalLink } from "lucide-react";
+import { accountUrl } from "@/lib/account-links";
 
 const META_ERRORS: Record<string, string> = {
   not_configured: "Meta is not set up on the server yet.",
@@ -24,7 +26,7 @@ export default async function AccountsPage({ params, searchParams }: { params: P
   const { workspace, role } = await requireWorkspace(slug);
   const canManage = role === "owner" || role === "admin";
   const supabase = await createClient();
-  const { data: accounts } = await supabase.from("social_accounts").select("id,platform,display_name,status,connected_via").eq("workspace_id", workspace.id).order("platform").order("created_at");
+  const { data: accounts } = await supabase.from("social_accounts").select("id,platform,display_name,status,connected_via,external_id").eq("workspace_id", workspace.id).order("platform").order("created_at");
   const enabled = PLATFORMS.filter((p) => workspace.enabled_platforms.includes(p.id));
 
   return (
@@ -89,7 +91,13 @@ export default async function AccountsPage({ params, searchParams }: { params: P
             <div key={a.id} className="flex flex-wrap items-center gap-3 p-4">
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-medium">{a.display_name}</div>
-                <div className="text-xs text-muted">{platformName(a.platform)}</div>
+                <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
+                  <span>{platformName(a.platform)}</span>
+                  {(() => {
+                    const url = accountUrl(a.platform, a.external_id, a.display_name);
+                    return url ? <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">Open profile <ExternalLink size={12} /></a> : null;
+                  })()}
+                </div>
               </div>
               <span className={`rounded-full px-2.5 py-1 text-xs ${ACCOUNT_STATUS[a.status]?.cls}`}>{ACCOUNT_STATUS[a.status]?.label}</span>
               {canManage && (

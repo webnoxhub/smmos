@@ -6,7 +6,9 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { ActionForm } from "@/components/action-form";
+import { ExternalLink } from "lucide-react";
 import { ACCOUNT_STATUS, PLATFORMS } from "@/lib/platforms";
+import { accountUrl } from "@/lib/account-links";
 import { deleteWorkspaceAdmin, updateWorkspaceAdmin } from "../../../actions";
 
 export default async function EditWorkspace({ params }: { params: Promise<{ id: string }> }) {
@@ -16,10 +18,10 @@ export default async function EditWorkspace({ params }: { params: Promise<{ id: 
   const db = createAdminClient();
   const { data: w } = await db.from("workspaces").select("id,name,slug,enabled_platforms").eq("id", id).maybeSingle();
   if (!w) notFound();
-  type Acc = { id: string; platform: string; display_name: string; status: string; username?: string | null; account_name?: string | null };
+  type Acc = { id: string; platform: string; display_name: string; status: string; external_id?: string | null; username?: string | null; account_name?: string | null };
   const cols = (c: string) => db.from("social_accounts").select(c).eq("workspace_id", id).order("created_at");
-  let accRes = await cols("id,platform,display_name,status,username,account_name");
-  if (accRes.error) accRes = await cols("id,platform,display_name,status"); // before migration 0013
+  let accRes = await cols("id,platform,display_name,status,external_id,username,account_name");
+  if (accRes.error) accRes = await cols("id,platform,display_name,status,external_id"); // before migration 0013
   const accounts = (accRes.data ?? []) as unknown as Acc[];
   // Older rows have only a display name. An Instagram one starts with @ and is really the username.
   const userOf = (a: Acc) => a.username ?? (a.display_name.startsWith("@") ? a.display_name : "-");
@@ -43,19 +45,22 @@ export default async function EditWorkspace({ params }: { params: Promise<{ id: 
         </div>
         {!w.enabled_platforms.length ? <p className="text-sm text-muted">No platform chosen yet.</p> : (
           <div className="overflow-x-auto rounded-xl border border-border">
-            <table className="w-full min-w-[560px] text-left text-sm">
+            <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="border-b border-border bg-border/30 text-xs text-muted">
-                <tr><th className="px-4 py-2.5 font-medium">Platform</th><th className="px-4 py-2.5 font-medium">Username</th><th className="px-4 py-2.5 font-medium">Account name</th><th className="px-4 py-2.5 text-right font-medium">Status</th></tr>
+                <tr><th className="px-4 py-2.5 font-medium">Platform</th><th className="px-4 py-2.5 font-medium">Username</th><th className="px-4 py-2.5 font-medium">Account name</th><th className="px-4 py-2.5 font-medium">Link</th><th className="px-4 py-2.5 text-right font-medium">Status</th></tr>
               </thead>
               <tbody className="divide-y divide-border">
                 {PLATFORMS.filter((p) => w.enabled_platforms.includes(p.id)).flatMap((p) => {
                   const list = accounts.filter((a) => a.platform === p.id);
-                  const rows = list.length ? list.map((a) => ({ key: a.id, user: userOf(a), name: nameOf(a), ok: a.status === "connected", real: ACCOUNT_STATUS[a.status]?.label })) : [{ key: p.id, user: "-", name: "-", ok: false, real: "No account yet" }];
+                  const rows = list.length ? list.map((a) => ({ key: a.id, user: userOf(a), name: nameOf(a), url: accountUrl(a.platform, a.external_id, a.display_name, a.username), ok: a.status === "connected", real: ACCOUNT_STATUS[a.status]?.label })) : [{ key: p.id, user: "-", name: "-", url: null as string | null, ok: false, real: "No account yet" }];
                   return rows.map((r) => (
                     <tr key={r.key}>
                       <td className="px-4 py-3 font-medium">{p.name}</td>
                       <td className="px-4 py-3 text-muted">{r.user}</td>
                       <td className="px-4 py-3">{r.name}</td>
+                      <td className="px-4 py-3">
+                        {r.url ? <a href={r.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">Open <ExternalLink size={13} /></a> : <span className="text-muted">-</span>}
+                      </td>
                       <td className="px-4 py-3 text-right">
                         <span title={r.real} className={`inline-block rounded-full px-2.5 py-1 text-xs ${r.ok ? "bg-success/15 text-success" : "bg-border/70 text-muted"}`}>{r.ok ? "Connected" : "Not connected"}</span>
                       </td>
