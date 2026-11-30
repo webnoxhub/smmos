@@ -6,7 +6,7 @@ import { Logo } from "@/components/logo";
 import { HeroArt } from "@/components/hero-art";
 import { EnterWorkspace } from "@/components/enter-workspace";
 import { JoinForm } from "@/components/join-form";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { HomeHeader } from "@/components/home-header";
 import { Button } from "@/components/ui/button";
 
 const features = (host: string) => [
@@ -35,17 +35,7 @@ export default async function Home() {
   const STEPS = steps(host);
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
-          <Link href="/" aria-label="Webnox Social home"><Logo /></Link>
-          <nav className="flex items-center gap-1">
-            <a href="#features" className="hidden rounded-xl px-3 py-2 text-sm text-muted hover:text-foreground sm:block">Features</a>
-            <a href="#join" className="hidden rounded-xl px-3 py-2 text-sm text-muted hover:text-foreground sm:block">Join us</a>
-            <ThemeToggle />
-            <Link href={user ? "/workspaces" : "/login"}><Button type="button" variant="outline" className="h-9">{user ? "Open app" : "Log in"}</Button></Link>
-          </nav>
-        </div>
-      </header>
+      <HomeHeader loggedIn={!!user} />
 
       <main className="flex-1">
         <section className="relative overflow-hidden">
