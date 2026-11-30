@@ -7,8 +7,19 @@ import { Input } from "@/components/ui/input";
 import { ACCOUNT_STATUS, PLATFORMS, platformName } from "@/lib/platforms";
 import { addAccount, removeAccount } from "./actions";
 import { metaConfigured } from "@/lib/meta";
+import { linkedinConfigured } from "@/lib/linkedin";
 import { ExternalLink } from "lucide-react";
 import { accountUrl } from "@/lib/account-links";
+
+const LI_ERRORS: Record<string, string> = {
+  not_configured: "LinkedIn is not set up on the server yet.",
+  state: "The login session expired. Try connecting again.",
+  denied: "You cancelled the LinkedIn login.",
+  token: "LinkedIn did not accept the login. Check LINKEDIN_CLIENT_ID, LINKEDIN_CLIENT_SECRET and the redirect link in your LinkedIn app.",
+  profile: "Could not read your LinkedIn profile. Make sure Sign In with LinkedIn using OpenID Connect is added to the app.",
+  platform_off: "LinkedIn is turned off for this workspace. Turn it on in Settings.",
+  save: "Could not save the account. Try again.",
+};
 
 const META_ERRORS: Record<string, string> = {
   not_configured: "Meta is not set up on the server yet.",
@@ -20,7 +31,7 @@ const META_ERRORS: Record<string, string> = {
   platform_off: "Facebook and Instagram are both turned off for this workspace. Turn one on in Settings.",
 };
 
-export default async function AccountsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ meta?: string; count?: string; meta_error?: string }> }) {
+export default async function AccountsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ meta?: string; count?: string; meta_error?: string; li?: string; li_error?: string }> }) {
   const { slug } = await params;
   const sp = await searchParams;
   const { workspace, role } = await requireWorkspace(slug);
@@ -37,6 +48,8 @@ export default async function AccountsPage({ params, searchParams }: { params: P
       </div>
 
       {sp.meta === "ok" && <Card className="border-success/40 text-sm text-success">Connected {sp.count} account(s) from Meta.</Card>}
+      {sp.li === "ok" && <Card className="border-success/40 text-sm text-success">LinkedIn profile connected.</Card>}
+      {sp.li_error && <Card className="border-danger/40 text-sm text-danger">{LI_ERRORS[sp.li_error] ?? "Could not connect LinkedIn."}</Card>}
       {sp.meta_error && <Card className="border-danger/40 text-sm text-danger">{META_ERRORS[sp.meta_error] ?? "Could not connect Meta."}</Card>}
       {canManage && (workspace.enabled_platforms.includes("facebook") || workspace.enabled_platforms.includes("instagram")) && (
         <Card className="flex flex-wrap items-center gap-3">
@@ -47,6 +60,17 @@ export default async function AccountsPage({ params, searchParams }: { params: P
           {metaConfigured()
             ? <a href={`/api/oauth/meta/start?slug=${slug}`}><Button type="button">Connect with Meta</Button></a>
             : <span className="text-xs text-muted">Meta is not set up on the server yet.</span>}
+        </Card>
+      )}
+      {canManage && workspace.enabled_platforms.includes("linkedin") && (
+        <Card className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="font-medium">LinkedIn</h2>
+            <p className="text-sm text-muted">Connect your LinkedIn profile to publish automatically. Posts go to the profile of the person who logs in. The login lasts 60 days, then you connect again.</p>
+          </div>
+          {linkedinConfigured()
+            ? <a href={`/api/oauth/linkedin/start?slug=${slug}`}><Button type="button">Connect with LinkedIn</Button></a>
+            : <span className="text-xs text-muted">LinkedIn is not set up on the server yet.</span>}
         </Card>
       )}
       {!!accounts?.length && (

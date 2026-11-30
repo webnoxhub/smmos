@@ -9,6 +9,9 @@ export function GET() {
   const enc = process.env.TOKEN_ENCRYPTION_KEY ?? "";
   const metaSecret = process.env.META_APP_SECRET ?? "";
   return NextResponse.json({
+    linkedin_client_id_set: !!process.env.LINKEDIN_CLIENT_ID,
+    linkedin_secret_set: !!process.env.LINKEDIN_CLIENT_SECRET,
+    linkedin_secret_has_spaces: /\s/.test(process.env.LINKEDIN_CLIENT_SECRET ?? ""),
     smtp_host_set: !!process.env.SMTP_HOST,
     smtp_user_set: !!process.env.SMTP_USER,
     smtp_pass_set: !!process.env.SMTP_PASS,

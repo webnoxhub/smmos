@@ -1,5 +1,6 @@
 import { requireWorkspace } from "@/lib/auth";
 import { metaConfigured } from "@/lib/meta";
+import { linkedinConfigured } from "@/lib/linkedin";
 import { createClient } from "@/lib/supabase/server";
 import { Composer } from "@/components/composer";
 import { loadMedia } from "../media-list";
@@ -27,7 +28,7 @@ export default async function NewContent({ params, searchParams }: { params: Pro
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-semibold">New post</h1>
-      <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts} metaReady={metaConfigured()} canConnect={role === "owner" || role === "admin"} campaigns={campaignRows ?? []} timezone={workspace.timezone} defaultWhen={defaultWhen} />
+      <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts} metaReady={metaConfigured()} linkedinReady={linkedinConfigured()} canConnect={role === "owner" || role === "admin"} campaigns={campaignRows ?? []} timezone={workspace.timezone} defaultWhen={defaultWhen} />
     </div>
   );
 }

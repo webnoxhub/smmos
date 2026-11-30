@@ -1,6 +1,7 @@
 import type { PlatformAdapter } from "../types";
 import { PLATFORMS } from "@/lib/platforms";
 import { facebookAdapter, instagramAdapter } from "./meta";
+import { linkedinAdapter } from "./linkedin";
 
 /**
  * One adapter per platform. Facebook and Instagram can auto publish through Meta. The others cannot yet, because each platform needs its own
@@ -20,6 +21,7 @@ function pendingAdapter(platform: string): PlatformAdapter {
 const registry = new Map<string, PlatformAdapter>(PLATFORMS.map((p) => [p.id, pendingAdapter(p.id)]));
 registry.set("facebook", facebookAdapter);
 registry.set("instagram", instagramAdapter);
+registry.set("linkedin", linkedinAdapter);
 
 export function getAdapter(platform: string): PlatformAdapter {
   return registry.get(platform) ?? pendingAdapter(platform);

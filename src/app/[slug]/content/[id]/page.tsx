@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireWorkspace } from "@/lib/auth";
 import { metaConfigured } from "@/lib/meta";
+import { linkedinConfigured } from "@/lib/linkedin";
 import { createClient } from "@/lib/supabase/server";
 import { Composer } from "@/components/composer";
 import { utcToLocal } from "@/lib/utils";
@@ -26,7 +27,7 @@ export default async function EditContent({ params }: { params: Promise<{ slug: 
         <span className={`rounded-full px-2.5 py-1 text-xs ${STATUS[c.status]?.cls}`}>{STATUS[c.status]?.label}</span>
       </div>
       {locked ? <p className="text-sm text-muted">This post is already published and cannot be edited.</p> : (
-        <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts} metaReady={metaConfigured()} canConnect={role === "owner" || role === "admin"} campaigns={campaignRows ?? []} timezone={workspace.timezone}
+        <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts} metaReady={metaConfigured()} linkedinReady={linkedinConfigured()} canConnect={role === "owner" || role === "admin"} campaigns={campaignRows ?? []} timezone={workspace.timezone}
           initial={{ id, campaign_id: c.campaign_id, title: c.title, scheduled_local: utcToLocal(c.scheduled_at, workspace.timezone), needs_approval: c.needs_approval, review_note: c.review_note, variants: (vs ?? []) as never }} />
       )}
     </div>

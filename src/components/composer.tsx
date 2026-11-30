@@ -16,6 +16,7 @@ type Props = {
   accounts?: Account[];
   campaigns?: { id: string; name: string }[];
   metaReady?: boolean;
+  linkedinReady?: boolean;
   canConnect?: boolean;
   timezone?: string;
   defaultWhen?: string;
@@ -24,7 +25,7 @@ type Props = {
   initial?: { id: string; campaign_id?: string | null; title: string; scheduled_local: string; needs_approval: boolean; variants: VariantInput[]; review_note?: string | null };
 };
 
-export function Composer({ slug, enabled, media, accounts = [], campaigns = [], metaReady = false, canConnect = false, timezone = "UTC", defaultWhen = "", initial }: Props) {
+export function Composer({ slug, enabled, media, accounts = [], campaigns = [], metaReady = false, linkedinReady = false, canConnect = false, timezone = "UTC", defaultWhen = "", initial }: Props) {
   const platforms = PLATFORMS.filter((p) => enabled.includes(p.id));
   const [title, setTitle] = useState(initial?.title ?? "");
   const [when, setWhen] = useState(initial?.scheduled_local ?? defaultWhen);
@@ -49,7 +50,8 @@ export function Composer({ slug, enabled, media, accounts = [], campaigns = [], 
   const v = vars[active];
   const activeName = platforms.find((p) => p.id === active)?.name ?? active;
   const blocked = !connected.has(active) && !byHand[active];
-  const canAutoConnect = metaReady && (active === "facebook" || active === "instagram");
+  const connectHref = (active === "facebook" || active === "instagram") && metaReady ? `/api/oauth/meta/start?slug=${slug}` : active === "linkedin" && linkedinReady ? `/api/oauth/linkedin/start?slug=${slug}` : null;
+  const canAutoConnect = !!connectHref;
   const max = PLATFORMS.find((p) => p.id === active)!.max;
   const set = (patch: Partial<VariantInput>) => setVars({ ...vars, [active]: { ...v, ...patch } });
   const copyToAll = () => setVars(Object.fromEntries(platforms.map((p) => [p.id, { ...v, platform: p.id }])));
@@ -114,7 +116,7 @@ export function Composer({ slug, enabled, media, accounts = [], campaigns = [], 
             {!canConnect ? (
               <p className="text-sm text-muted">Ask an owner or admin of this workspace to connect it.</p>
             ) : canAutoConnect ? (
-              <a href={`/api/oauth/meta/start?slug=${slug}`}><Button type="button">Connect now</Button></a>
+              <a href={connectHref!}><Button type="button">Connect now</Button></a>
             ) : (
               <Button type="button" disabled>Connect now</Button>
             )}

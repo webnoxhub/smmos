@@ -4,6 +4,7 @@ import { requireWorkspace } from "@/lib/auth";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { metaConfigured } from "@/lib/meta";
+import { linkedinConfigured } from "@/lib/linkedin";
 import { PLATFORMS } from "@/lib/platforms";
 
 const META_STEPS = [
@@ -23,6 +24,7 @@ export default async function ConnectGuide({ params }: { params: Promise<{ slug:
   const { role } = await requireWorkspace(slug);
   const canConnect = role === "owner" || role === "admin";
   const isMeta = platform === "facebook" || platform === "instagram";
+  const isLinkedin = platform === "linkedin";
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
@@ -31,7 +33,39 @@ export default async function ConnectGuide({ params }: { params: Promise<{ slug:
         <p className="text-sm text-muted">Follow these steps once. After that, posts for {p.name} can be published automatically.</p>
       </div>
 
-      {isMeta ? (
+      {isLinkedin ? (
+        <>
+          <Card className="space-y-3">
+            <h2 className="font-medium">Before you start</h2>
+            <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted">
+              <li>You need a LinkedIn account. Posts go to the personal profile of the person who logs in.</li>
+              <li>Posting on a Company Page needs a separate approval from LinkedIn and is not available yet.</li>
+              <li>The LinkedIn login lasts 60 days. After that the account shows Reconnect required, and you connect again.</li>
+            </ul>
+          </Card>
+          <Card className="space-y-3">
+            <h2 className="font-medium">Steps</h2>
+            <ol className="list-decimal space-y-2 pl-5 text-sm">
+              <li>Open the Accounts page of this workspace. Only an owner or admin can connect accounts.</li>
+              <li>Click Connect with LinkedIn. A LinkedIn window opens.</li>
+              <li>Log in to LinkedIn and press Allow.</li>
+              <li>You come back to the Accounts page. Your profile shows as Connected.</li>
+            </ol>
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {canConnect && linkedinConfigured() && <a href={`/api/oauth/linkedin/start?slug=${slug}`}><Button type="button">Connect now</Button></a>}
+              <Link href={`/${slug}/accounts`}><Button type="button" variant="outline">Open Accounts</Button></Link>
+            </div>
+            {!canConnect && <p className="text-xs text-muted">Only an owner or admin can connect. Ask them to follow these steps.</p>}
+          </Card>
+          <Card className="space-y-3">
+            <h2 className="font-medium">If something goes wrong</h2>
+            <ul className="list-disc space-y-1.5 pl-5 text-sm text-muted">
+              <li><span className="font-medium text-foreground">Status says Reconnect required.</span> The 60 day login ended. Click Connect with LinkedIn again.</li>
+              <li><span className="font-medium text-foreground">Video posts.</span> Videos are not published automatically yet. They show as Manual Publishing Required.</li>
+            </ul>
+          </Card>
+        </>
+      ) : isMeta ? (
         <>
           <Card className="space-y-3">
             <h2 className="font-medium">Before you start</h2>
