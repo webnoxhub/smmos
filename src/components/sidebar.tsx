@@ -22,7 +22,7 @@ const ITEMS: { href: string; label: string; icon: typeof Send; soon?: boolean; a
 export function Sidebar({ slug, role, children }: { slug: string; role: string; children: React.ReactNode }) {
   const path = usePathname();
   const [open, setOpen] = useState(false);
-  const base = `/w/${slug}`;
+  const base = `/${slug}`;
   const items = ITEMS.filter((i) => !i.adminOnly || role === "owner" || role === "admin");
   const nav = (
     <nav className="space-y-1">

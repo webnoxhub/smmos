@@ -46,7 +46,7 @@ export default async function Dashboard({ params }: { params: Promise<{ slug: st
             <ul className="divide-y divide-border">
               {upcoming.data.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
-                  {canEdit ? <Link href={`/w/${slug}/content/${p.id}`} className="truncate hover:text-primary">{p.title}</Link> : <span className="truncate">{p.title}</span>}
+                  {canEdit ? <Link href={`/${slug}/content/${p.id}`} className="truncate hover:text-primary">{p.title}</Link> : <span className="truncate">{p.title}</span>}
                   <span className="shrink-0 text-xs text-muted">{fmt.format(new Date(p.scheduled_at!))}</span>
                   <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${STATUS[p.status]?.cls}`}>{STATUS[p.status]?.label}</span>
                 </li>

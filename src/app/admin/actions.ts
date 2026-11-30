@@ -53,3 +53,12 @@ export async function lockAccount(form: FormData) {
   await audit("auth.locked_by_master", email, { by: master.email }, master.id);
   revalidatePath("/admin/users");
 }
+
+export async function setRequestStatus(form: FormData) {
+  const { db } = await guardMaster();
+  const id = String(form.get("id") ?? "");
+  const status = String(form.get("status") ?? "");
+  if (!["new", "contacted", "closed"].includes(status)) return { error: "Bad status." };
+  await db.from("join_requests").update({ status }).eq("id", id);
+  revalidatePath("/admin/requests");
+}

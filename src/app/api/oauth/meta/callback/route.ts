@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
   const [nonce, ...rest] = cookie.split(".");
   const slug = rest.join(".");
   const back = (params: string) => {
-    const r = NextResponse.redirect(new URL(slug ? `/w/${slug}/accounts?${params}` : `/workspaces`, request.url));
+    const r = NextResponse.redirect(new URL(slug ? `/${slug}/accounts?${params}` : `/workspaces`, request.url));
     r.cookies.set("meta_oauth", "", { maxAge: 0, path: "/api/oauth/meta" });
     return r;
   };

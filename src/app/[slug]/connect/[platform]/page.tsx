@@ -48,7 +48,7 @@ export default async function ConnectGuide({ params }: { params: Promise<{ slug:
             </ol>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               {canConnect && metaConfigured() && <a href={`/api/oauth/meta/start?slug=${slug}`}><Button type="button">Connect now</Button></a>}
-              <Link href={`/w/${slug}/accounts`}><Button type="button" variant="outline">Open Accounts</Button></Link>
+              <Link href={`/${slug}/accounts`}><Button type="button" variant="outline">Open Accounts</Button></Link>
             </div>
             {!canConnect && <p className="text-xs text-muted">Only an owner or admin can connect. Ask them to follow these steps.</p>}
           </Card>
@@ -75,7 +75,7 @@ export default async function ConnectGuide({ params }: { params: Promise<{ slug:
               <li>Write your post in the composer. Under Post to, choose that account.</li>
               <li>When the time comes, the post shows as Manual Publishing Required on the Publishing page. Copy the caption, post it on {p.name} yourself, then press I posted it.</li>
             </ol>
-            <Link href={`/w/${slug}/accounts`}><Button type="button" variant="outline">Open Accounts</Button></Link>
+            <Link href={`/${slug}/accounts`}><Button type="button" variant="outline">Open Accounts</Button></Link>
           </Card>
         </>
       )}

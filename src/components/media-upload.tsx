@@ -4,7 +4,7 @@ import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import { registerMedia } from "@/app/w/[slug]/media/actions";
+import { registerMedia } from "@/app/[slug]/media/actions";
 
 const MAX = 100 * 1024 * 1024;
 

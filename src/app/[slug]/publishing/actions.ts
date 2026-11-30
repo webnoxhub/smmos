@@ -17,7 +17,7 @@ export async function markPublishedManually(slug: string, form: FormData) {
   await db.from("publish_attempts").insert({ job_id: id, workspace_id: workspace.id, outcome: "manual_confirmed", message: `Confirmed by ${user.email}` });
   await db.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "publish.manual_confirmed", details: { platform: job.platform } });
   await setContentStatus(job.content_id);
-  revalidatePath(`/w/${slug}`, "layout");
+  revalidatePath(`/${slug}`, "layout");
 }
 
 export async function retryJob(slug: string, form: FormData) {
@@ -29,5 +29,5 @@ export async function retryJob(slug: string, form: FormData) {
   await db.from("publish_jobs").update({ status: "retry", attempts: 0, run_at: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", id);
   await db.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "publish.retry", details: { id } });
   await processDue({ contentId: job.content_id });
-  revalidatePath(`/w/${slug}`, "layout");
+  revalidatePath(`/${slug}`, "layout");
 }

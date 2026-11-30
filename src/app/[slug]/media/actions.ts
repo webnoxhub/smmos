@@ -14,7 +14,7 @@ export async function registerMedia(slug: string, file: { path: string; name: st
   });
   if (error) return { error: error.message };
   await supabase.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "media.uploaded", details: { name: file.name } });
-  revalidatePath(`/w/${slug}/media`);
+  revalidatePath(`/${slug}/media`);
   return {};
 }
 
@@ -27,5 +27,5 @@ export async function deleteMedia(slug: string, form: FormData) {
   await supabase.storage.from("media").remove([data.path]);
   await supabase.from("media_assets").delete().eq("id", id).eq("workspace_id", workspace.id);
   await supabase.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "media.deleted", details: { name: data.name } });
-  revalidatePath(`/w/${slug}/media`);
+  revalidatePath(`/${slug}/media`);
 }

@@ -18,6 +18,11 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
         <ActionForm action={updateWorkspace.bind(null, slug)} success="Workspace saved" className="space-y-4">
           <div><Label htmlFor="name">Name</Label><Input id="name" name="name" defaultValue={workspace.name} className="sm:max-w-sm" /></div>
           <div>
+            <Label htmlFor="slug">Workspace address</Label>
+            <Input id="slug" name="slug" defaultValue={workspace.slug} maxLength={30} className="sm:max-w-sm" />
+            <p className="mt-1 text-xs text-muted">Your team opens the workspace at this address, for example smm-os.vercel.app/{workspace.slug}. Small letters, numbers and hyphens. If you change it, share the new address with your team.</p>
+          </div>
+          <div>
             <Label>Platforms</Label>
             <div className="grid grid-cols-2 gap-2 sm:max-w-md">
               {PLATFORMS.map((p) => (

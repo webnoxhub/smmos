@@ -44,7 +44,7 @@ export default async function CampaignsPage({ params }: { params: Promise<{ slug
             return (
               <div key={c.id} className="flex flex-wrap items-center gap-3 p-4">
                 <div className="min-w-0 flex-1">
-                  <Link href={`/w/${slug}/content?c=${c.id}`} className="block truncate font-medium hover:text-primary">{c.name}</Link>
+                  <Link href={`/${slug}/content?c=${c.id}`} className="block truncate font-medium hover:text-primary">{c.name}</Link>
                   <div className="text-xs text-muted">{s.total} posts, {s.published} published</div>
                 </div>
                 {canEdit && (

@@ -12,8 +12,8 @@ function ViewToggle({ slug, active }: { slug: string; active: "month" | "list" }
     <div className="flex items-center justify-between gap-3">
       <h1 className="text-2xl font-semibold">Calendar</h1>
       <div className="flex gap-1.5">
-        <Link href={`/w/${slug}/calendar`} className={cls(active === "month")}>Month</Link>
-        <Link href={`/w/${slug}/calendar?view=list`} className={cls(active === "list")}>List</Link>
+        <Link href={`/${slug}/calendar`} className={cls(active === "month")}>Month</Link>
+        <Link href={`/${slug}/calendar?view=list`} className={cls(active === "list")}>List</Link>
       </div>
     </div>
   );
@@ -45,7 +45,7 @@ export default async function CalendarPage({ params, searchParams }: { params: P
               {list!.map((p) => (
                 <div key={p.id} className="flex flex-wrap items-center gap-3 p-4 text-sm">
                   <span className="w-14 shrink-0 text-muted">{timeFmt.format(new Date(p.scheduled_at!))}</span>
-                  {canEdit ? <Link href={`/w/${slug}/content/${p.id}`} className="min-w-0 flex-1 truncate font-medium hover:text-primary">{p.title}</Link> : <span className="min-w-0 flex-1 truncate font-medium">{p.title}</span>}
+                  {canEdit ? <Link href={`/${slug}/content/${p.id}`} className="min-w-0 flex-1 truncate font-medium hover:text-primary">{p.title}</Link> : <span className="min-w-0 flex-1 truncate font-medium">{p.title}</span>}
                   <span className="text-xs text-muted">{(p.content_variants as { platform: string }[]).map((v) => platformName(v.platform)).join(", ")}</span>
                   <span className={`rounded-full px-2.5 py-1 text-xs ${STATUS[p.status]?.cls}`}>{STATUS[p.status]?.label}</span>
                 </div>
@@ -87,8 +87,8 @@ export default async function CalendarPage({ params, searchParams }: { params: P
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-medium">{first.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}</h2>
         <div className="flex gap-1">
-          <Link href={`/w/${slug}/calendar?m=${shift(-1)}`} className="rounded-xl border border-border p-2 hover:bg-border/40" aria-label="Previous month"><ChevronLeft size={16} /></Link>
-          <Link href={`/w/${slug}/calendar?m=${shift(1)}`} className="rounded-xl border border-border p-2 hover:bg-border/40" aria-label="Next month"><ChevronRight size={16} /></Link>
+          <Link href={`/${slug}/calendar?m=${shift(-1)}`} className="rounded-xl border border-border p-2 hover:bg-border/40" aria-label="Previous month"><ChevronLeft size={16} /></Link>
+          <Link href={`/${slug}/calendar?m=${shift(1)}`} className="rounded-xl border border-border p-2 hover:bg-border/40" aria-label="Next month"><ChevronRight size={16} /></Link>
         </div>
       </div>
       <Card className="overflow-x-auto p-0">
@@ -100,7 +100,7 @@ export default async function CalendarPage({ params, searchParams }: { params: P
             {cells.map((d, i) => (
               <div key={i} className={`group relative min-h-24 border-b border-r border-border p-1.5 [&:nth-child(7n)]:border-r-0 ${d > 0 && canEdit && isFuture(d) ? "hover:bg-primary/5" : ""}`}>
                 {d > 0 && canEdit && isFuture(d) && (
-                  <Link href={`/w/${slug}/content/new?date=${ym}-${String(d).padStart(2, "0")}`} aria-label={`Add a post on day ${d}`} className="absolute inset-0">
+                  <Link href={`/${slug}/content/new?date=${ym}-${String(d).padStart(2, "0")}`} aria-label={`Add a post on day ${d}`} className="absolute inset-0">
                     <Plus size={14} className="absolute right-1.5 top-1.5 text-muted opacity-0 transition group-hover:opacity-100" />
                   </Link>
                 )}
@@ -111,7 +111,7 @@ export default async function CalendarPage({ params, searchParams }: { params: P
                       {(byDay.get(d) ?? []).map((p) => {
                         const cls = `pointer-events-auto block truncate rounded-md px-1.5 py-0.5 text-[11px] ${STATUS[p.status]?.cls}`;
                         return canEdit
-                          ? <Link key={p.id} href={`/w/${slug}/content/${p.id}`} className={cls}>{p.time} {p.title}</Link>
+                          ? <Link key={p.id} href={`/${slug}/content/${p.id}`} className={cls}>{p.time} {p.title}</Link>
                           : <span key={p.id} className={cls}>{p.time} {p.title}</span>;
                       })}
                     </div>

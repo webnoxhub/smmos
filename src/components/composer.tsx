@@ -7,7 +7,7 @@ import { PLATFORMS } from "@/lib/platforms";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
-import { saveContent, type VariantInput } from "@/app/w/[slug]/content/actions";
+import { saveContent, type VariantInput } from "@/app/[slug]/content/actions";
 
 type Media = { id: string; name: string; mime: string; url: string | null };
 type Account = { id: string; platform: string; display_name: string; status: string };
@@ -119,7 +119,7 @@ export function Composer({ slug, enabled, media, accounts = [], campaigns = [], 
               <Button type="button" disabled>Connect now</Button>
             )}
             {canConnect && !canAutoConnect && <p className="text-xs text-muted">Automatic connection for {activeName} is not available yet.</p>}
-            <a href={`/w/${slug}/connect/${active}`} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">How to connect {activeName}</a>
+            <a href={`/${slug}/connect/${active}`} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">How to connect {activeName}</a>
             <button type="button" onClick={() => setByHand({ ...byHand, [active]: true })} className="text-xs text-muted underline-offset-2 hover:underline">Or write the post anyway and publish it by hand</button>
           </div>
         ) : (<>

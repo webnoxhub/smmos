@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input, Label } from "@/components/ui/input";
-import { auditPost, generateCaptions, suggestBestTime, type AuditResult, type BestTimeResult, type CaptionResult } from "@/app/w/[slug]/ai/actions";
+import { auditPost, generateCaptions, suggestBestTime, type AuditResult, type BestTimeResult, type CaptionResult } from "@/app/[slug]/ai/actions";
 
 type Platform = { id: string; name: string };
 type Post = { id: string; title: string };

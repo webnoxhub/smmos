@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { CopyButton } from "@/components/copy-button";
-import { inviteMember, type InviteState } from "@/app/w/[slug]/team/actions";
+import { inviteMember, type InviteState } from "@/app/[slug]/team/actions";
 
 export function InviteForm({ slug, roles }: { slug: string; roles: string[] }) {
   const [state, action, pending] = useActionState(inviteMember.bind(null, slug), {} as InviteState);

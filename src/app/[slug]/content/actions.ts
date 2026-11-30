@@ -87,8 +87,8 @@ export async function saveContent(slug: string, p: SavePayload): Promise<{ error
   await clearUnsentJobs(id!);
   if (status === "scheduled" && scheduled_at) await createJobs(workspace.id, id!, scheduled_at);
   await supabase.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: p.id ? "content.updated" : "content.created", details: { title, status } });
-  revalidatePath(`/w/${slug}`, "layout");
-  redirect(`/w/${slug}/content`);
+  revalidatePath(`/${slug}`, "layout");
+  redirect(`/${slug}/content`);
 }
 
 export async function approveContent(slug: string, form: FormData) {
@@ -102,7 +102,7 @@ export async function approveContent(slug: string, form: FormData) {
   if (status === "scheduled" && c.scheduled_at) await createJobs(workspace.id, id, c.scheduled_at);
   await notifyUser(c.created_by, "Post approved", `"${c.title}" was approved.`);
   await supabase.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "content.approved", details: { title: c.title } });
-  revalidatePath(`/w/${slug}/content`);
+  revalidatePath(`/${slug}/content`);
 }
 
 export async function requestChanges(slug: string, form: FormData) {
@@ -115,7 +115,7 @@ export async function requestChanges(slug: string, form: FormData) {
   await notifyUser(c.created_by, "Changes needed", `"${c.title}": ${note || "Changes needed"}`, "warning");
   await supabase.from("content_items").update({ status: "draft", review_note: note || "Changes needed", updated_at: new Date().toISOString() }).eq("id", id);
   await supabase.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "content.changes_requested", details: { title: c.title, note } });
-  revalidatePath(`/w/${slug}/content`);
+  revalidatePath(`/${slug}/content`);
 }
 
 export async function deleteContent(slug: string, form: FormData) {
@@ -124,7 +124,7 @@ export async function deleteContent(slug: string, form: FormData) {
   const supabase = await createClient();
   await supabase.from("content_items").delete().eq("id", id).eq("workspace_id", workspace.id).not("status", "in", "(publishing,published)");
   await supabase.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "content.deleted", details: { id } });
-  revalidatePath(`/w/${slug}/content`);
+  revalidatePath(`/${slug}/content`);
 }
 
 export async function publishNow(slug: string, form: FormData) {
@@ -138,5 +138,5 @@ export async function publishNow(slug: string, form: FormData) {
   await supabase.from("content_items").update({ status: "scheduled", updated_at: new Date().toISOString() }).eq("id", id);
   await supabase.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "content.publish_now", details: { title: c.title } });
   await processDue({ contentId: id });
-  revalidatePath(`/w/${slug}`, "layout");
+  revalidatePath(`/${slug}`, "layout");
 }

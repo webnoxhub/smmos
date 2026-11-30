@@ -6,7 +6,7 @@ import { META_SCOPES, metaConfigured } from "@/lib/meta";
 export async function GET(request: NextRequest) {
   const slug = request.nextUrl.searchParams.get("slug") ?? "";
   await requireWorkspace(slug, ["owner", "admin"]);
-  if (!metaConfigured()) return NextResponse.redirect(new URL(`/w/${slug}/accounts?meta_error=not_configured`, request.url));
+  if (!metaConfigured()) return NextResponse.redirect(new URL(`/${slug}/accounts?meta_error=not_configured`, request.url));
 
   const nonce = randomBytes(16).toString("hex");
   const redirectUri = `${request.nextUrl.origin}/api/oauth/meta/callback`;

@@ -55,12 +55,12 @@ export const requireWorkspace = cache(async (slug: string, roles?: Role[]) => {
     .eq("workspaces.slug", slug)
     .maybeSingle();
   if (!m) {
-    // The master can look at any workspace, read only. Pages that need a role, and all actions, stay closed.
+    // The master has full rights in every workspace. The database applies the same rule.
     const profile = await getProfile();
-    if (!profile.is_master || roles) notFound();
+    if (!profile.is_master) notFound();
     const { data: ws } = await supabase.from("workspaces").select("id,name,slug,timezone,enabled_platforms").eq("slug", slug).maybeSingle();
     if (!ws) notFound();
-    return { user, workspace: ws as Ws, role: "viewer" as Role, masterView: true };
+    return { user, workspace: ws as Ws, role: "owner" as Role, masterView: true };
   }
   if (roles && !roles.includes(m.role as Role)) notFound();
   return { user, workspace: m.workspaces as unknown as Ws, role: m.role as Role, masterView: false };

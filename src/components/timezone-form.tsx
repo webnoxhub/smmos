@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ActionForm } from "@/components/action-form";
 import { gmtLabel } from "@/lib/utils";
-import { setTimezone } from "@/app/w/[slug]/settings/actions";
+import { setTimezone } from "@/app/[slug]/settings/actions";
 
 function offsetMinutes(tz: string) {
   const m = gmtLabel(tz).match(/GMT([+-])(\d{2}):?(\d{2})?/);

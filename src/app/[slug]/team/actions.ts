@@ -29,7 +29,7 @@ export async function inviteMember(slug: string, _: InviteState, form: FormData)
   const { error } = await supabase.from("workspace_invites").insert({ workspace_id: workspace.id, email, role: r, token_hash, invited_by: user.id });
   if (error) return { error: error.message };
   await log(workspace.id, user.id, "team.invited", { email, role: r });
-  revalidatePath(`/w/${slug}/team`);
+  revalidatePath(`/${slug}/team`);
   return { path: `/invite/${token}` };
 }
 
@@ -39,7 +39,7 @@ export async function revokeInvite(slug: string, form: FormData) {
   const supabase = await createClient();
   await supabase.from("workspace_invites").delete().eq("id", id).eq("workspace_id", workspace.id);
   await log(workspace.id, user.id, "team.invite_revoked", { id });
-  revalidatePath(`/w/${slug}/team`);
+  revalidatePath(`/${slug}/team`);
 }
 
 async function targetRole(workspaceId: string, userId: string): Promise<Role | null> {
@@ -59,7 +59,7 @@ export async function changeRole(slug: string, form: FormData) {
   const supabase = await createClient();
   await supabase.from("workspace_members").update({ role: r }).eq("workspace_id", workspace.id).eq("user_id", target);
   await log(workspace.id, user.id, "team.role_changed", { target, role: r });
-  revalidatePath(`/w/${slug}/team`);
+  revalidatePath(`/${slug}/team`);
 }
 
 export async function removeMember(slug: string, form: FormData) {
@@ -72,5 +72,5 @@ export async function removeMember(slug: string, form: FormData) {
   const supabase = await createClient();
   await supabase.from("workspace_members").delete().eq("workspace_id", workspace.id).eq("user_id", target);
   await log(workspace.id, user.id, "team.member_removed", { target });
-  revalidatePath(`/w/${slug}/team`);
+  revalidatePath(`/${slug}/team`);
 }

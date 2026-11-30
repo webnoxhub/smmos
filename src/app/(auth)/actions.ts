@@ -2,11 +2,12 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { audit, checkAllowed, recordFailure, recordSuccess } from "@/lib/lockout";
 
 export type FormState = { error?: string; message?: string };
 
-export async function login(_: FormState, form: FormData): Promise<FormState> {
+async function doLogin(form: FormData, masterOnly: boolean): Promise<FormState> {
   const email = String(form.get("email") ?? "").trim().toLowerCase();
   const password = String(form.get("password") ?? "");
   if (!email || !password) return { error: "Enter email and password." };
@@ -25,9 +26,26 @@ export async function login(_: FormState, form: FormData): Promise<FormState> {
     }
     return { error: await recordFailure(email) };
   }
+  if (masterOnly) {
+    const { data: p } = await createAdminClient().from("profiles").select("is_master").eq("id", data.user.id).maybeSingle();
+    if (!p?.is_master) {
+      await supabase.auth.signOut();
+      await audit("auth.master_login_denied", email, {}, data.user.id);
+      return { error: "This login is for the master only. Use the normal login." };
+    }
+  }
   await recordSuccess(email, data.user.id);
+  if (masterOnly) redirect("/workspaces");
   const next = String(form.get("next") ?? "");
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/workspaces");
+}
+
+export async function login(_: FormState, form: FormData): Promise<FormState> {
+  return doLogin(form, false);
+}
+
+export async function masterLogin(_: FormState, form: FormData): Promise<FormState> {
+  return doLogin(form, true);
 }
 
 async function origin() {

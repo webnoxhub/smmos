@@ -9,7 +9,7 @@ async function accept(token: string) {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("accept_invite", { p_token: token });
   if (error) redirect(`/invite/${token}?error=${encodeURIComponent(error.message)}`);
-  redirect(`/w/${data}`);
+  redirect(`/${data}`);
 }
 
 export default async function InvitePage({ params, searchParams }: { params: Promise<{ token: string }>; searchParams: Promise<{ error?: string }> }) {

@@ -19,7 +19,7 @@ export default async function WorkspaceLayout({ children, params }: { children: 
       {masterView && (
         <div className="bg-warning/15 px-4 py-2 text-sm text-warning">
           <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2">
-            <span className="flex-1">You are viewing this workspace as master. It is read only.</span>
+            <span className="flex-1">You are in this workspace as master, with full rights.</span>
             <Link href="/admin/workspaces" className="font-medium underline">Back to admin</Link>
           </div>
         </div>

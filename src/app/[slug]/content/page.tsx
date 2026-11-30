@@ -32,13 +32,13 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
           <p className="text-sm text-muted">All posts in one place.</p>
         </div>
         <div className="flex items-center gap-2">
-          <a href={`/w/${slug}/export`} download><Button variant="outline" type="button"><Download size={16} /> Export CSV</Button></a>
-          {canEdit && <Link href={`/w/${slug}/content/new`}><Button><Plus size={16} /> New post</Button></Link>}
+          <a href={`/${slug}/export`} download><Button variant="outline" type="button"><Download size={16} /> Export CSV</Button></a>
+          {canEdit && <Link href={`/${slug}/content/new`}><Button><Plus size={16} /> New post</Button></Link>}
         </div>
       </div>
       <div className="flex flex-wrap gap-1.5">
         {FILTERS.map((f) => (
-          <Link key={f} href={`/w/${slug}/content?s=${f}${campaignId ? `&c=${campaignId}` : ""}`}
+          <Link key={f} href={`/${slug}/content?s=${f}${campaignId ? `&c=${campaignId}` : ""}`}
             className={`rounded-xl px-3 py-1.5 text-sm ${s === f ? "bg-primary text-primary-fg" : "bg-border/50 hover:bg-border"}`}>
             {f === "all" ? "All" : STATUS[f].label}
           </Link>
@@ -51,7 +51,7 @@ export default async function ContentPage({ params, searchParams }: { params: Pr
             return (
               <div key={c.id} className="flex flex-wrap items-center gap-3 p-4">
                 <div className="min-w-0 flex-1">
-                  {canEdit ? <Link href={`/w/${slug}/content/${c.id}`} className="block truncate font-medium hover:text-primary">{c.title}</Link> : <div className="truncate font-medium">{c.title}</div>}
+                  {canEdit ? <Link href={`/${slug}/content/${c.id}`} className="block truncate font-medium hover:text-primary">{c.title}</Link> : <div className="truncate font-medium">{c.title}</div>}
                   <div className="truncate text-xs text-muted">{plats || "No platform"}{c.scheduled_at ? ` · ${fmt.format(new Date(c.scheduled_at))}` : ""}</div>
                   {c.review_note && c.status === "draft" && <div className="text-xs text-warning">Changes needed: {c.review_note}</div>}
                 </div>
