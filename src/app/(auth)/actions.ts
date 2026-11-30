@@ -97,3 +97,18 @@ export async function logout() {
   await supabase.auth.signOut();
   redirect("/login");
 }
+
+/** Emails the master a link to create or reset the password. The master email is never shown to the visitor. */
+export async function sendMasterPasswordLink(): Promise<{ error?: string }> {
+  const db = createAdminClient();
+  const since = new Date(Date.now() - 3600_000).toISOString();
+  const { count } = await db.from("audit_logs").select("id", { count: "exact", head: true }).eq("action", "auth.master_password_link").gte("created_at", since);
+  if ((count ?? 0) >= 3) return { error: "Too many requests. Try again in an hour." };
+  const { data: master } = await db.from("profiles").select("email").eq("is_master", true).order("created_at").limit(1).maybeSingle();
+  await audit("auth.master_password_link", master?.email ?? "unknown");
+  if (master?.email) {
+    const supabase = await createClient();
+    await supabase.auth.resetPasswordForEmail(master.email, { redirectTo: `${await origin()}/auth/callback?next=/reset-password` });
+  }
+  return {};
+}
