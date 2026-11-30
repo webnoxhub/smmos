@@ -16,7 +16,14 @@ export default async function EditWorkspace({ params }: { params: Promise<{ id: 
   const db = createAdminClient();
   const { data: w } = await db.from("workspaces").select("id,name,slug,enabled_platforms").eq("id", id).maybeSingle();
   if (!w) notFound();
-  const { data: accounts } = await db.from("social_accounts").select("id,platform,display_name,status,connected_via").eq("workspace_id", id).order("created_at");
+  type Acc = { id: string; platform: string; display_name: string; status: string; username?: string | null; account_name?: string | null };
+  const cols = (c: string) => db.from("social_accounts").select(c).eq("workspace_id", id).order("created_at");
+  let accRes = await cols("id,platform,display_name,status,username,account_name");
+  if (accRes.error) accRes = await cols("id,platform,display_name,status"); // before migration 0013
+  const accounts = (accRes.data ?? []) as unknown as Acc[];
+  // Older rows have only a display name. An Instagram one starts with @ and is really the username.
+  const userOf = (a: Acc) => a.username ?? (a.display_name.startsWith("@") ? a.display_name : "-");
+  const nameOf = (a: Acc) => a.account_name ?? (a.display_name.startsWith("@") ? "-" : a.display_name);
   const { data: members } = await db.from("workspace_members").select("user_id,role").eq("workspace_id", id);
   const ids = (members ?? []).map((m) => m.user_id);
   const { data: profiles } = ids.length ? await db.from("profiles").select("id,email,full_name").in("id", ids) : { data: [] };
@@ -32,33 +39,34 @@ export default async function EditWorkspace({ params }: { params: Promise<{ id: 
       <Card className="space-y-4">
         <div>
           <h3 className="font-medium">Chosen platforms and accounts</h3>
-          <p className="text-sm text-muted">Every platform this workspace chose, and whether it is connected.</p>
+          <p className="text-sm text-muted">Every platform this workspace chose, and whether it is connected. Hover a status to see the exact state.</p>
         </div>
         {!w.enabled_platforms.length ? <p className="text-sm text-muted">No platform chosen yet.</p> : (
-          <ul className="divide-y divide-border">
-            {PLATFORMS.filter((p) => w.enabled_platforms.includes(p.id)).map((p) => {
-              const list = (accounts ?? []).filter((a) => a.platform === p.id);
-              const ok = list.some((a) => a.status === "connected");
-              return (
-                <li key={p.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="font-medium">{p.name}</span>
-                    <span className={`rounded-full px-2.5 py-1 text-xs ${ok ? "bg-success/15 text-success" : list.length ? "bg-warning/15 text-warning" : "bg-border/70 text-muted"}`}>
-                      {ok ? "Connected" : list.length ? "Not connected" : "No account yet"}
-                    </span>
-                  </div>
-                  {list.map((a) => (
-                    <div key={a.id} className="flex items-center justify-between gap-3 rounded-xl bg-border/30 px-3 py-2 text-sm">
-                      <span className="min-w-0 truncate">{a.display_name}<span className="text-muted"> · {a.connected_via === "oauth" ? "logged in with the platform" : "added by hand"}</span></span>
-                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs ${ACCOUNT_STATUS[a.status]?.cls}`}>{ACCOUNT_STATUS[a.status]?.label}</span>
-                    </div>
-                  ))}
-                </li>
-              );
-            })}
-          </ul>
+          <div className="overflow-x-auto rounded-xl border border-border">
+            <table className="w-full min-w-[560px] text-left text-sm">
+              <thead className="border-b border-border bg-border/30 text-xs text-muted">
+                <tr><th className="px-4 py-2.5 font-medium">Platform</th><th className="px-4 py-2.5 font-medium">Username</th><th className="px-4 py-2.5 font-medium">Account name</th><th className="px-4 py-2.5 text-right font-medium">Status</th></tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {PLATFORMS.filter((p) => w.enabled_platforms.includes(p.id)).flatMap((p) => {
+                  const list = accounts.filter((a) => a.platform === p.id);
+                  const rows = list.length ? list.map((a) => ({ key: a.id, user: userOf(a), name: nameOf(a), ok: a.status === "connected", real: ACCOUNT_STATUS[a.status]?.label })) : [{ key: p.id, user: "-", name: "-", ok: false, real: "No account yet" }];
+                  return rows.map((r) => (
+                    <tr key={r.key}>
+                      <td className="px-4 py-3 font-medium">{p.name}</td>
+                      <td className="px-4 py-3 text-muted">{r.user}</td>
+                      <td className="px-4 py-3">{r.name}</td>
+                      <td className="px-4 py-3 text-right">
+                        <span title={r.real} className={`inline-block rounded-full px-2.5 py-1 text-xs ${r.ok ? "bg-success/15 text-success" : "bg-border/70 text-muted"}`}>{r.ok ? "Connected" : "Not connected"}</span>
+                      </td>
+                    </tr>
+                  ));
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
-        {!!accounts?.some((a) => !w.enabled_platforms.includes(a.platform)) && (
+        {accounts.some((a) => !w.enabled_platforms.includes(a.platform)) && (
           <p className="text-xs text-muted">Some accounts belong to platforms that are turned off for this workspace, so they are not listed above.</p>
         )}
         <Link href={`/${w.slug}/accounts`}><Button type="button" variant="outline" className="h-8 px-3 text-xs">Open the accounts page</Button></Link>
