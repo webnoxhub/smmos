@@ -133,7 +133,6 @@ export default async function Home() {
           <Logo size={26} className="text-foreground" />
           <div className="flex items-center gap-4">
             <Link href="/login" className="hover:text-foreground">Log in</Link>
-            <Link href="/master-login" className="hover:text-foreground">Master login</Link>
           </div>
         </div>
       </footer>

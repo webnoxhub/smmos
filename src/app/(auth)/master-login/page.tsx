@@ -1,8 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck } from "lucide-react";
 import { AuthShell } from "@/components/auth-shell";
 import { AuthForm } from "@/components/auth-form";
 import { masterLogin } from "../actions";
+
+// Not linked anywhere and hidden from search engines. The master types the address.
+export const metadata: Metadata = { title: "Webnox Social", robots: { index: false, follow: false } };
 
 export default function MasterLoginPage() {
   return (

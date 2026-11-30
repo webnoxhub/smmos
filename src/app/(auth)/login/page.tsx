@@ -20,7 +20,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <Link href="/forgot-password" className="hover:text-primary">Forgot password?</Link>
         <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : "/signup"} className="hover:text-primary">Create account</Link>
       </div>
-      <p className="mt-3 text-xs text-muted"><Link href="/master-login" className="hover:text-primary">Master login</Link> · <Link href="/" className="hover:text-primary">Home</Link></p>
+      <p className="mt-3 text-xs text-muted"><Link href="/" className="hover:text-primary">Home</Link></p>
     </AuthShell>
   );
 }
