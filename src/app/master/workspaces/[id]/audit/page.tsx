@@ -18,7 +18,7 @@ export default async function AdminAudit({ params }: { params: Promise<{ id: str
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-medium">Audit log: {ws.name}</h2>
-        <Link href="/admin/workspaces" className="text-sm text-primary">Back</Link>
+        <Link href="/master/workspaces" className="text-sm text-primary">Back</Link>
       </div>
       <Card className="overflow-x-auto p-0">
         <table className="w-full text-left text-sm">

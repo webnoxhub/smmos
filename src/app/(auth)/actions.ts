@@ -35,7 +35,7 @@ async function doLogin(form: FormData, masterOnly: boolean): Promise<FormState> 
     }
   }
   await recordSuccess(email, data.user.id);
-  if (masterOnly) redirect("/workspaces");
+  if (masterOnly) redirect("/master");
   const next = String(form.get("next") ?? "");
   redirect(next.startsWith("/") && !next.startsWith("//") ? next : "/workspaces");
 }

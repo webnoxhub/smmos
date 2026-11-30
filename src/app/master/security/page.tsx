@@ -3,7 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { Card } from "@/components/ui/card";
 import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
-import { unlockAccount, markAlertsRead } from "./actions";
+import { unlockAccount, markAlertsRead } from "../actions";
 
 export default async function AdminPage() {
   const master = await requireMaster();

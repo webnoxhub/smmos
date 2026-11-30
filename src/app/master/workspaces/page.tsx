@@ -36,8 +36,8 @@ export default async function AdminWorkspaces() {
                     <div className="text-xs text-muted">Owner {owner} · {list.length} members · {w.enabled_platforms.length} platforms · created {new Date(w.created_at).toLocaleDateString()}</div>
                   </div>
                   <Link href={`/${w.slug}`}><Button type="button" variant="outline" className="h-8 px-3 text-xs">Open</Button></Link>
-                  <Link href={`/admin/workspaces/${w.id}/edit`}><Button type="button" className="h-8 px-3 text-xs">Edit</Button></Link>
-                  <Link href={`/admin/workspaces/${w.id}/audit`}><Button type="button" variant="outline" className="h-8 px-3 text-xs">Audit log</Button></Link>
+                  <Link href={`/master/workspaces/${w.id}/edit`}><Button type="button" className="h-8 px-3 text-xs">Edit</Button></Link>
+                  <Link href={`/master/workspaces/${w.id}/audit`}><Button type="button" variant="outline" className="h-8 px-3 text-xs">Audit log</Button></Link>
                 </div>
               </div>
             );

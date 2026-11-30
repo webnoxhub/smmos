@@ -17,7 +17,7 @@ export async function MasterBanner() {
       <div className="mx-auto flex max-w-6xl items-center gap-2">
         <ShieldAlert size={16} />
         <span className="flex-1">{data[0].title}: {data[0].body}{data.length > 1 ? ` (+${data.length - 1} more)` : ""}</span>
-        <Link href="/admin" className="font-medium underline">Open Security</Link>
+        <Link href="/master/security" className="font-medium underline">Open Security</Link>
       </div>
     </div>
   );

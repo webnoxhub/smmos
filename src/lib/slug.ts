@@ -1,6 +1,6 @@
 // Workspace addresses live at the top of the site, so they must never clash with a real page.
 export const RESERVED_SLUGS = new Set([
-  "login", "signup", "forgot-password", "reset-password", "master-login", "admin", "workspaces", "account",
+  "login", "signup", "forgot-password", "reset-password", "master-login", "admin", "master", "workspaces", "account",
   "notifications", "invite", "auth", "api", "w", "join", "about", "contact", "help", "support", "privacy",
   "terms", "settings", "dashboard", "app", "www", "static", "public", "_next", "favicon", "robots", "sitemap",
 ]);

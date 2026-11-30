@@ -73,7 +73,7 @@ export async function recordFailure(email: string) {
     if (row.freeze_tries >= EXTRA_RETRIES) {
       row.state = "locked";
       row.next_try_at = null;
-      await notifyMaster("Account locked", `${email} is locked. Only you can unlock it from /admin.`);
+      await notifyMaster("Account locked", `${email} is locked. Only you can unlock it from /master/security.`);
       await audit("auth.locked", email);
       msg = "Account locked. Only the master can unlock it.";
     } else {

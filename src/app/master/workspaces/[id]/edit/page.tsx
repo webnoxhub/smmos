@@ -35,7 +35,7 @@ export default async function EditWorkspace({ params }: { params: Promise<{ id: 
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-medium">Edit workspace</h2>
-        <Link href="/admin/workspaces" className="text-sm text-primary">Back</Link>
+        <Link href="/master/workspaces" className="text-sm text-primary">Back</Link>
       </div>
 
       <Card className="space-y-4">
