@@ -1,6 +1,4 @@
 import { requireWorkspace } from "@/lib/auth";
-import { metaConfigured } from "@/lib/meta";
-import { linkedinConfigured } from "@/lib/linkedin";
 import { createClient } from "@/lib/supabase/server";
 import { Composer } from "@/components/composer";
 import { loadMedia } from "../media-list";
@@ -9,7 +7,7 @@ import { utcToLocal } from "@/lib/utils";
 export default async function NewContent({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ date?: string }> }) {
   const { slug } = await params;
   const { date } = await searchParams;
-  const { workspace, role } = await requireWorkspace(slug, ["owner", "admin", "editor"]);
+  const { workspace } = await requireWorkspace(slug, ["owner", "admin", "editor"]);
   const supabase = await createClient();
   const media = await loadMedia(supabase, workspace.id);
   const { data: accountRows } = await supabase.from("social_accounts").select("id,platform,display_name,status").eq("workspace_id", workspace.id).order("created_at");
@@ -28,7 +26,7 @@ export default async function NewContent({ params, searchParams }: { params: Pro
   return (
     <div className="space-y-5">
       <h1 className="text-2xl font-semibold">New post</h1>
-      <Composer slug={slug} enabled={workspace.enabled_platforms} media={media} accounts={accounts} metaReady={metaConfigured()} linkedinReady={linkedinConfigured()} canConnect={role === "owner" || role === "admin"} campaigns={campaignRows ?? []} timezone={workspace.timezone} defaultWhen={defaultWhen} />
+      <Composer slug={slug} workspaceId={workspace.id} media={media} accounts={accounts} campaigns={campaignRows ?? []} timezone={workspace.timezone} defaultWhen={defaultWhen} />
     </div>
   );
 }

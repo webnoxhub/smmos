@@ -3,6 +3,7 @@ import { requireWorkspace } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { encryptToken } from "@/lib/crypto";
 import { li, linkedinConfigured } from "@/lib/linkedin";
+import { enablePlatforms } from "@/lib/enable-platform";
 
 export async function GET(request: NextRequest) {
   const q = request.nextUrl.searchParams;
@@ -19,7 +20,6 @@ export async function GET(request: NextRequest) {
   const { workspace, user } = await requireWorkspace(slug, ["owner", "admin"]);
   if (q.get("error") || !q.get("code")) return back("li_error=denied");
   if (!linkedinConfigured()) return back("li_error=not_configured");
-  if (!workspace.enabled_platforms.includes("linkedin")) return back("li_error=platform_off");
 
   const tok = await li<{ access_token: string; expires_in?: number; scope?: string }>("https://www.linkedin.com/oauth/v2/accessToken", {
     method: "POST",
@@ -51,6 +51,7 @@ export async function GET(request: NextRequest) {
   if (!id) return back("li_error=save");
   const expires = tok.data.expires_in ? new Date(Date.now() + tok.data.expires_in * 1000).toISOString() : null;
   await db.from("oauth_credentials").upsert({ account_id: id, workspace_id: workspace.id, access_token_enc: encryptToken(tok.data.access_token, workspace.id), expires_at: expires, scopes: ["w_member_social"], updated_at: new Date().toISOString() });
+  await enablePlatforms(workspace.id, ["linkedin"]);
   await db.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "account.connected_linkedin", details: { name } });
   return back("li=ok");
 }

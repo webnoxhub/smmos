@@ -17,22 +17,22 @@ export type SavePayload = {
   needs_approval: boolean;
   campaign_id?: string | null;
   variants: VariantInput[];
-  intent: "draft" | "submit";
+  intent: "draft" | "submit" | "now";
 };
 
 export async function saveContent(slug: string, p: SavePayload): Promise<{ error?: string }> {
   const { workspace, user } = await requireWorkspace(slug, ["owner", "admin", "editor"]);
-  const title = p.title.trim();
-  if (!title) return { error: "Add a title." };
-  const enabled = workspace.enabled_platforms;
-  const variants = p.variants.filter((v) => enabled.includes(v.platform));
+  const variants = p.variants.filter((v) => PLATFORMS.some((x) => x.id === v.platform));
+  // The title is only a label for lists. If none is given, it comes from the first words of the post.
+  const firstText = variants.map((v) => v.caption.trim()).find(Boolean) ?? "";
+  const title = p.title.trim() || (firstText ? firstText.replace(/\s+/g, " ").slice(0, 60) : "Untitled post");
   for (const v of variants) {
     const max = PLATFORMS.find((x) => x.id === v.platform)!.max;
     if (v.caption.length > max) return { error: `${v.platform}: caption is over ${max} characters.` };
   }
-  if (p.intent === "submit" && !variants.some((v) => v.caption.trim() || v.media_ids.length)) {
-    return { error: "Add a caption or media for at least one platform." };
-  }
+  const sending = p.intent !== "draft";
+  if (sending && !variants.some((v) => v.caption.trim() || v.media_ids.length)) return { error: "Write something or add an image first." };
+  if (sending && !variants.some((v) => (v.account_ids ?? []).length)) return { error: "Choose at least one account to post to." };
 
   const supabase = await createClient();
   const mediaIds = [...new Set(variants.flatMap((v) => v.media_ids))];
@@ -54,12 +54,13 @@ export async function saveContent(slug: string, p: SavePayload): Promise<{ error
     for (const v of variants) for (const a of v.account_ids ?? []) if (ok.get(a) !== v.platform) return { error: "An account does not match its platform." };
   }
 
-  const scheduled_at = localToUtc(p.scheduled_local, workspace.timezone);
+  const now = p.intent === "now";
+  const scheduled_at = now ? new Date().toISOString() : localToUtc(p.scheduled_local, workspace.timezone);
   if (p.intent === "submit" && scheduled_at && new Date(scheduled_at) < new Date() && !p.needs_approval) {
     return { error: "Pick a time in the future." };
   }
   let status = "draft";
-  if (p.intent === "submit") status = p.needs_approval ? "pending_review" : scheduled_at ? "scheduled" : "ready";
+  if (sending) status = p.needs_approval ? "pending_review" : scheduled_at ? "scheduled" : "ready";
 
   let id = p.id;
   if (id) {
@@ -86,6 +87,7 @@ export async function saveContent(slug: string, p: SavePayload): Promise<{ error
   }
   await clearUnsentJobs(id!);
   if (status === "scheduled" && scheduled_at) await createJobs(workspace.id, id!, scheduled_at);
+  if (now && status === "scheduled") await processDue({ contentId: id! }); // post right away
   await supabase.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: p.id ? "content.updated" : "content.created", details: { title, status } });
   revalidatePath(`/${slug}`, "layout");
   redirect(`/${slug}/content`);

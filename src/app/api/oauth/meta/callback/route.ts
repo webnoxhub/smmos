@@ -3,6 +3,7 @@ import { requireWorkspace } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { encryptToken } from "@/lib/crypto";
 import { graph, metaConfigured } from "@/lib/meta";
+import { enablePlatforms } from "@/lib/enable-platform";
 
 type Page = { id: string; name: string; username?: string; access_token: string; instagram_business_account?: { id: string; username?: string; name?: string } };
 
@@ -56,11 +57,13 @@ export async function GET(request: NextRequest) {
   }
 
   let count = 0;
+  const used = new Set<string>();
   for (const p of pages.data.data) {
-    if (workspace.enabled_platforms.includes("facebook") && (await save("facebook", p.id, p.name, p.access_token, { username: p.username ? `@${p.username}` : undefined, accountName: p.name }))) count++;
+    if (await save("facebook", p.id, p.name, p.access_token, { username: p.username ? `@${p.username}` : undefined, accountName: p.name })) { count++; used.add("facebook"); }
     const ig = p.instagram_business_account;
-    if (ig && workspace.enabled_platforms.includes("instagram") && (await save("instagram", ig.id, ig.username ? `@${ig.username}` : p.name, p.access_token, { username: ig.username ? `@${ig.username}` : undefined, accountName: ig.name || p.name }))) count++;
+    if (ig && (await save("instagram", ig.id, ig.username ? `@${ig.username}` : p.name, p.access_token, { username: ig.username ? `@${ig.username}` : undefined, accountName: ig.name || p.name }))) { count++; used.add("instagram"); }
   }
+  await enablePlatforms(workspace.id, [...used]);
   await db.from("audit_logs").insert({ workspace_id: workspace.id, user_id: user.id, action: "account.connected_meta", details: { count } });
-  return back(count ? `meta=ok&count=${count}` : "meta_error=platform_off");
+  return back(count ? `meta=ok&count=${count}` : "meta_error=no_pages");
 }

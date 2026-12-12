@@ -5,7 +5,6 @@ import { TimezoneForm } from "@/components/timezone-form";
 import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
-import { PLATFORMS } from "@/lib/platforms";
 import { updateWorkspace } from "./actions";
 
 export default async function SettingsPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -23,18 +22,6 @@ export default async function SettingsPage({ params }: { params: Promise<{ slug:
             <Label htmlFor="slug">Workspace address</Label>
             <Input id="slug" name="slug" defaultValue={workspace.slug} maxLength={30} className="sm:max-w-sm" />
             <p className="mt-1 text-xs text-muted">Your team opens the workspace at this address, for example {host}/{workspace.slug}. Small letters, numbers and hyphens. If you change it, share the new address with your team.</p>
-          </div>
-          <div>
-            <Label>Platforms</Label>
-            <div className="grid grid-cols-2 gap-2 sm:max-w-md">
-              {PLATFORMS.map((p) => (
-                <label key={p.id} className="flex cursor-pointer items-center gap-2 rounded-xl border border-border p-2.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/5">
-                  <input type="checkbox" name="platforms" value={p.id} defaultChecked={workspace.enabled_platforms.includes(p.id)} className="accent-[var(--primary)]" />
-                  {p.name}
-                </label>
-              ))}
-            </div>
-            <p className="mt-2 text-xs text-muted">Turning a platform off hides it in the composer. Existing posts and accounts are not deleted.</p>
           </div>
           <Button type="submit">Save</Button>
         </ActionForm>

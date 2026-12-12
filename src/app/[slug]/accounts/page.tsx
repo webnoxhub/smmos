@@ -1,139 +1,121 @@
+import { ExternalLink } from "lucide-react";
 import { requireWorkspace } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card } from "@/components/ui/card";
-import { ActionForm } from "@/components/action-form";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ACCOUNT_STATUS, PLATFORMS, platformName } from "@/lib/platforms";
-import { addAccount, removeAccount } from "./actions";
+import { ActionForm } from "@/components/action-form";
+import { AddAccountInline } from "@/components/add-account-inline";
+import { PlatformIcon } from "@/components/platform-icon";
+import { PLATFORMS } from "@/lib/platforms";
+import { accountUrl } from "@/lib/account-links";
 import { metaConfigured } from "@/lib/meta";
 import { linkedinConfigured } from "@/lib/linkedin";
-import { ExternalLink } from "lucide-react";
-import { accountUrl } from "@/lib/account-links";
+import { removeAccount } from "./actions";
 
-const LI_ERRORS: Record<string, string> = {
-  not_configured: "LinkedIn is not set up on the server yet.",
-  state: "The login session expired. Try connecting again.",
-  denied: "You cancelled the LinkedIn login.",
-  token: "LinkedIn did not accept the login. Check LINKEDIN_CLIENT_ID, LINKEDIN_CLIENT_SECRET and the redirect link in your LinkedIn app.",
-  profile: "Could not read your LinkedIn profile. Make sure Sign In with LinkedIn using OpenID Connect is added to the app.",
-  platform_off: "LinkedIn is turned off for this workspace. Turn it on in Settings.",
-  save: "Could not save the account. Try again.",
+const MESSAGES: Record<string, { ok: boolean; text: string }> = {
+  "meta:ok": { ok: true, text: "Connected. Your accounts are ready to use." },
+  "li:ok": { ok: true, text: "LinkedIn profile connected." },
+  not_configured: { ok: false, text: "This connection is not set up on the server yet." },
+  state: { ok: false, text: "The login session expired. Please try again." },
+  denied: { ok: false, text: "The login was cancelled." },
+  token: { ok: false, text: "The platform did not accept the login. Check the app keys and the redirect link." },
+  pages: { ok: false, text: "Could not read your Pages. Allow the Pages permission and try again." },
+  no_pages: { ok: false, text: "No Pages were shared. Choose at least one Page in the login window." },
+  profile: { ok: false, text: "Could not read your profile from LinkedIn." },
+  save: { ok: false, text: "Could not save the account. Try again." },
 };
 
-const META_ERRORS: Record<string, string> = {
-  not_configured: "Meta is not set up on the server yet.",
-  state: "The login session expired. Try connecting again.",
-  denied: "You cancelled the Meta login.",
-  token: "Meta did not accept the login. Check META_APP_ID, META_APP_SECRET and the redirect link in your Meta app.",
-  pages: "Could not read your Pages. Allow the Pages permission and try again.",
-  no_pages: "No Facebook Pages were shared. Choose at least one Page in the Meta login window.",
-  platform_off: "Facebook and Instagram are both turned off for this workspace. Turn one on in Settings.",
-};
-
-export default async function AccountsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ meta?: string; count?: string; meta_error?: string; li?: string; li_error?: string }> }) {
+export default async function ConnectionsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ meta?: string; li?: string; meta_error?: string; li_error?: string }> }) {
   const { slug } = await params;
   const sp = await searchParams;
   const { workspace, role } = await requireWorkspace(slug);
   const canManage = role === "owner" || role === "admin";
   const supabase = await createClient();
-  const { data: accounts } = await supabase.from("social_accounts").select("id,platform,display_name,status,connected_via,external_id").eq("workspace_id", workspace.id).order("platform").order("created_at");
-  const enabled = PLATFORMS.filter((p) => workspace.enabled_platforms.includes(p.id));
+  const { data } = await supabase.from("social_accounts").select("id,platform,display_name,status,connected_via,external_id").eq("workspace_id", workspace.id).order("created_at");
+  const accounts = data ?? [];
+
+  const metaOn = metaConfigured();
+  const liOn = linkedinConfigured();
+  const connectUrl = (p: string) =>
+    p === "facebook" || p === "instagram" ? (metaOn ? `/api/oauth/meta/start?slug=${slug}` : null)
+    : p === "linkedin" ? (liOn ? `/api/oauth/linkedin/start?slug=${slug}` : null) : null;
+  const oauthPlatform = (p: string) => ["facebook", "instagram", "linkedin"].includes(p);
+
+  const flash = sp.meta === "ok" ? MESSAGES["meta:ok"] : sp.li === "ok" ? MESSAGES["li:ok"] : MESSAGES[sp.meta_error ?? sp.li_error ?? ""];
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">Accounts</h1>
-        <p className="text-sm text-muted">Pages and profiles for each platform. You can add several of the same platform.</p>
+        <h1 className="text-2xl font-semibold">Connections</h1>
+        <p className="text-sm text-muted">Connect your social accounts. After that you can post to them from one place.</p>
       </div>
 
-      {sp.meta === "ok" && <Card className="border-success/40 text-sm text-success">Connected {sp.count} account(s) from Meta.</Card>}
-      {sp.li === "ok" && <Card className="border-success/40 text-sm text-success">LinkedIn profile connected.</Card>}
-      {sp.li_error && <Card className="border-danger/40 text-sm text-danger">{LI_ERRORS[sp.li_error] ?? "Could not connect LinkedIn."}</Card>}
-      {sp.meta_error && <Card className="border-danger/40 text-sm text-danger">{META_ERRORS[sp.meta_error] ?? "Could not connect Meta."}</Card>}
-      {canManage && (workspace.enabled_platforms.includes("facebook") || workspace.enabled_platforms.includes("instagram")) && (
-        <Card className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <h2 className="font-medium">Facebook and Instagram</h2>
-            <p className="text-sm text-muted">Connect with Meta to publish automatically. Instagram must be a Business or Creator account linked to a Facebook Page.</p>
-          </div>
-          {metaConfigured()
-            ? <a href={`/api/oauth/meta/start?slug=${slug}`}><Button type="button">Connect with Meta</Button></a>
-            : <span className="text-xs text-muted">Meta is not set up on the server yet.</span>}
-        </Card>
-      )}
-      {canManage && workspace.enabled_platforms.includes("linkedin") && (
-        <Card className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <h2 className="font-medium">LinkedIn</h2>
-            <p className="text-sm text-muted">Connect your LinkedIn profile to publish automatically. Posts go to the profile of the person who logs in. The login lasts 60 days, then you connect again.</p>
-          </div>
-          {linkedinConfigured()
-            ? <a href={`/api/oauth/linkedin/start?slug=${slug}`}><Button type="button">Connect with LinkedIn</Button></a>
-            : <span className="text-xs text-muted">LinkedIn is not set up on the server yet.</span>}
-        </Card>
-      )}
-      {!!accounts?.length && (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {Object.entries(ACCOUNT_STATUS).map(([k, v]) => {
-            const n = accounts.filter((a) => a.status === k).length;
-            return (
-              <Card key={k} className="p-4">
-                <div className="text-2xl font-semibold">{n}</div>
-                <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-xs ${v.cls}`}>{v.label}</span>
-              </Card>
-            );
-          })}
-        </div>
-      )}
-      {accounts?.some((a) => a.status === "reconnect_required") && (
-        <Card className="border-danger/40 text-sm text-danger">Some accounts need to be reconnected before they can publish.</Card>
-      )}
+      {flash && <Card className={`text-sm ${flash.ok ? "border-success/40 text-success" : "border-danger/40 text-danger"}`}>{flash.text}</Card>}
 
-      {canManage && (
-        <Card>
-          <h2 className="mb-3 font-medium">Add an account</h2>
-          {!enabled.length ? <p className="text-sm text-muted">No platform is enabled for this workspace.</p> : (
-            <ActionForm action={addAccount.bind(null, slug)} success="Account added" className="flex flex-col gap-2 sm:flex-row">
-              <select name="platform" className="h-10 rounded-xl border border-border bg-card px-2 text-sm">
-                {enabled.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-              <Input name="name" placeholder="Page or profile name" required className="sm:max-w-xs" />
-              <Button type="submit">Add</Button>
-            </ActionForm>
-          )}
-          <p className="mt-2 text-xs text-muted">
-            Accounts added here are marked Not approved. Posts for them are not sent by the app. They show as Manual Publishing Required, and you post them yourself.
-            Automatic publishing needs a secure login with each platform, which is added platform by platform.
-          </p>
-        </Card>
-      )}
-
-      {!accounts?.length ? <Card className="py-10 text-center text-sm text-muted">No accounts yet.</Card> : (
-        <Card className="divide-y divide-border p-0">
-          {accounts.map((a) => (
-            <div key={a.id} className="flex flex-wrap items-center gap-3 p-4">
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">{a.display_name}</div>
-                <div className="flex flex-wrap items-center gap-x-3 text-xs text-muted">
-                  <span>{platformName(a.platform)}</span>
-                  {(() => {
-                    const url = accountUrl(a.platform, a.external_id, a.display_name);
-                    return url ? <a href={url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary hover:underline">Open profile <ExternalLink size={12} /></a> : null;
-                  })()}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {PLATFORMS.map((p) => {
+          const list = accounts.filter((a) => a.platform === p.id);
+          const url = connectUrl(p.id);
+          const anyConnected = list.some((a) => a.status === "connected");
+          return (
+            <Card key={p.id} className="flex flex-col gap-4">
+              <div className="flex items-center gap-3">
+                <PlatformIcon platform={p.id} size={44} />
+                <div className="min-w-0 flex-1">
+                  <div className="font-semibold">{p.name}</div>
+                  <div className="text-xs text-muted">{list.length ? `${list.length} account${list.length > 1 ? "s" : ""}` : "Not connected"}</div>
                 </div>
+                {anyConnected && <span className="rounded-full bg-success/15 px-2.5 py-1 text-xs font-medium text-success">Connected</span>}
               </div>
-              <span className={`rounded-full px-2.5 py-1 text-xs ${ACCOUNT_STATUS[a.status]?.cls}`}>{ACCOUNT_STATUS[a.status]?.label}</span>
-              {canManage && (
-                <ActionForm action={removeAccount.bind(null, slug)} success="Account removed" confirm="Remove this account?">
-                  <input type="hidden" name="id" value={a.id} />
-                  <Button variant="ghost" className="h-8 px-3 text-xs text-danger">Remove</Button>
-                </ActionForm>
+
+              {!!list.length && (
+                <ul className="space-y-2">
+                  {list.map((a) => {
+                    const ok = a.status === "connected";
+                    const link = accountUrl(a.platform, a.external_id, a.display_name);
+                    return (
+                      <li key={a.id} className="flex items-center gap-2.5 rounded-xl bg-border/30 px-3 py-2 text-sm">
+                        <span className={`h-2 w-2 shrink-0 rounded-full ${ok ? "bg-success" : a.status === "reconnect_required" ? "bg-danger" : "bg-muted"}`} />
+                        <span className="min-w-0 flex-1 truncate">
+                          {a.display_name}
+                          {!ok && <span className="block text-xs text-muted">{a.status === "reconnect_required" ? "Login ended, connect again" : "You post this one by hand"}</span>}
+                        </span>
+                        {link && <a href={link} target="_blank" rel="noopener noreferrer" aria-label="Open profile" className="text-muted hover:text-primary"><ExternalLink size={14} /></a>}
+                        {canManage && (
+                          <ActionForm action={removeAccount.bind(null, slug)} success="Account removed" confirm={`Remove ${a.display_name}?`}>
+                            <input type="hidden" name="id" value={a.id} />
+                            <button className="text-xs text-muted hover:text-danger">Remove</button>
+                          </ActionForm>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
-            </div>
-          ))}
-        </Card>
-      )}
+
+              {canManage && (
+                <div className="mt-auto space-y-2">
+                  {oauthPlatform(p.id) ? (
+                    url ? (
+                      <a href={url} className="block"><Button type="button" className="w-full">{list.length ? `Connect another` : `Connect ${p.name}`}</Button></a>
+                    ) : (
+                      <Button type="button" disabled className="w-full">Coming soon</Button>
+                    )
+                  ) : null}
+                  {!oauthPlatform(p.id) && <p className="text-xs text-muted">Direct connection is coming soon. Add the account by name and post by hand for now.</p>}
+                  {(!oauthPlatform(p.id) || !url) && <AddAccountInline slug={slug} platform={p.id} label={oauthPlatform(p.id) ? "Add by name instead" : `Add ${p.name} account`} />}
+                  {p.id === "facebook" && url && <p className="text-xs text-muted">Also connects the Instagram account linked to your Page.</p>}
+                </div>
+              )}
+              {!canManage && !list.length && <p className="mt-auto text-xs text-muted">Ask an owner or admin to connect this.</p>}
+            </Card>
+          );
+        })}
+      </div>
+
+      <p className="text-center text-xs text-muted">
+        Need help? <a href={`/${slug}/connect/facebook`} className="text-primary hover:underline">How to connect Facebook and Instagram</a> · <a href={`/${slug}/connect/linkedin`} className="text-primary hover:underline">LinkedIn</a>
+      </p>
     </div>
   );
 }
